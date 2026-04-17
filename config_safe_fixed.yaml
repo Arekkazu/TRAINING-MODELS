@@ -1,0 +1,42 @@
+# Safe Training Configuration for AGCNNMedical
+# This configuration addresses NaN loss issues
+
+training:
+  batch_size: 8              # Reduced from 12
+  num_epochs: 100            # Reduced from 150
+  learning_rate: 1e-5        # Reduced from 8e-5
+  optimizer: "adamw"
+  weight_decay: 1e-6         # Reduced from 1e-4
+  scheduler: "reduce_on_plateau"
+  scheduler_params:
+    mode: "min"
+    factor: 0.5
+    patience: 5
+    min_lr: 1e-7
+  early_stopping:
+    patience: 10
+    min_delta: 0.001
+  gradient_clipping: 0.5     # Added aggressive clipping
+  mixed_precision: false     # Disabled for stability
+  accumulate_grad_batches: 2
+
+model:
+  name: "AGCNNMedical"
+  attention_alpha: 0.3       # Reduced from 0.5
+  attention_gamma: 0.5       # Reduced from 0.8
+
+loss:
+  lambda_attention: 0.05     # Reduced from 0.1
+  label_smoothing: 0.1       # Added for stability
+
+hardware:
+  device: "cuda"
+  num_workers: 2             # Reduced from 4
+  pin_memory: true
+
+reproducibility:
+  seed: 42
+  deterministic: true
+  benchmark: false
+
+experiment_suffix: "safe_fixed"

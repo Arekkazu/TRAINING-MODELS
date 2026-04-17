@@ -1,0 +1,94 @@
+# config/training.yaml (corregido)
+
+# Hiperparámetros de entrenamiento
+training:
+  batch_size: 8
+  num_epochs: 100
+  learning_rate: 1e-5
+  optimizer: "adamw"
+  weight_decay: 1e-6
+  scheduler: "reduce_on_plateau"
+  scheduler_params:
+    mode: "min"
+    factor: 0.5
+    patience: 5
+    min_lr: 1e-7
+  early_stopping:
+    patience: 10
+    min_delta: 0.001
+  gradient_clipping: 0.5
+  mixed_precision: false
+
+# Configuración específica del modelo
+model:
+  name: "AGCNNMedical" # <-- Cambiado a AGCNNMedical
+  attention_alpha: 0.3 # Parámetro α del módulo de atención (reducido)
+  attention_gamma: 0.5 # Parámetro γ del módulo de atención (reducido)
+  # Otros parámetros específicos del modelo si se definen
+
+# Parámetros de pérdida
+loss:
+  lambda_attention: 0.05 # Factor de regularización para pérdida de atención (reducido)
+  label_smoothing: 0.1 # Añadido para estabilidad numérica
+
+# Configuración de hardware
+hardware:
+  device: "cuda" # o "cpu" si no está disponible
+  num_workers: 2
+  pin_memory: true
+  # config/training.yaml (corregido)
+
+  # Hiperparámetros de entrenamiento
+  training:
+    batch_size: 8
+    num_epochs: 100
+    learning_rate: 1e-5
+    optimizer: "adamw"
+    weight_decay: 1e-6
+    scheduler: "reduce_on_plateau"
+    scheduler_params:
+      mode: "min"
+      factor: 0.5
+      patience: 5
+      min_lr: 1e-7
+    early_stopping:
+      patience: 10
+      min_delta: 0.001
+    gradient_clipping: 0.5
+    mixed_precision: false
+
+  # Configuración específica del modelo
+  model:
+    name: "AGCNNMedical" # <-- Cambiado a AGCNNMedical
+    attention_alpha: 0.3 # Parámetro α del módulo de atención (reducido)
+    attention_gamma: 0.5 # Parámetro γ del módulo de atención (reducido)
+    # Otros parámetros específicos del modelo si se definen
+
+  # Parámetros de pérdida
+  loss:
+    lambda_attention: 0.05 # Factor de regularización para pérdida de atención (reducido)
+    label_smoothing: 0.1 # Añadido para estabilidad numérica
+
+  # Configuración de hardware
+  hardware:
+    device: "cuda" # o "cpu" si no está disponible
+    num_workers: 2
+    pin_memory: true
+
+  # Reproducibilidad
+  reproducibility:
+    seed: 42
+    deterministic: True
+    benchmark: False
+
+  # Configuración de experimento (para logging)
+  experiment_suffix: "test_run_1" # Sufijo para la carpeta de salida del experimento
+
+# Reproducibilidad
+reproducibility:
+  seed: 42
+  deterministic: True
+  benchmark: False
+
+# Configuración de experimento (para logging)
+experiment_suffix: "test_run_1" # Sufijo para la carpeta de salida del experimento

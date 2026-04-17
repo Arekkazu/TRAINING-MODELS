@@ -1,0 +1,36 @@
+# src/models/architectures/drfnet_baseline.py
+
+import torch
+import torch.nn as nn  # <-- Asegúrate de tener esta importación
+from torchvision.models import ResNet34_Weights, resnet34
+
+
+class DRFNetBaseline(nn.Module):
+    def __init__(self, num_classes=5):
+        super().__init__()
+        # Cargar ResNet-34 preentrenado
+        backbone = resnet34(weights=ResNet34_Weights.DEFAULT)
+        # Extraer solo las capas de features
+        self.features = nn.Sequential(*list(backbone.children())[:-2])
+        # Congelar batchnorm para estabilidad
+        for module in self.features.modules():
+            if isinstance(module, nn.BatchNorm2d):
+                module.eval()
+        # Cabeza de clasificación
+        self.avgpool = nn.AdaptiveAvgPool2d(1)
+        self.classifier = nn.Sequential(
+            nn.Linear(512, 256),
+            nn.ReLU(inplace=True),
+            nn.Dropout(0.5),
+            nn.Linear(256, num_classes),
+        )
+
+    def forward(self, x, anatomical_prior=None):
+        # Nota: anatomical_prior se ignora en este modelo de baseline, PERO se acepta como argumento
+        x = self.features(x)
+        x = self.avgpool(x)
+        x = torch.flatten(x, 1)
+        logits = self.classifier(x)
+        # Devolver una tupla (logits, attention_maps) para mantener la interfaz consistente
+        # Como no hay mapas de atención, se devuelve un diccionario vacío.
+        return logits, {}

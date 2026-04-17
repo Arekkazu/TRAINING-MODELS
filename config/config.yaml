@@ -1,0 +1,7 @@
+# config/config.yaml
+defaults:
+  - dataset # Incluye config/dataset.yaml
+  - training # Incluye config/training.yaml
+eval:
+  checkpoint_path: "./experiments/exp_AGCNNMedical_safe_fixed/checkpoints/last.ckpt" # Ruta por defecto, se puede sobrescribir
+  # Puedes añadir otras configuraciones específicas de evaluación aquí si es necesario

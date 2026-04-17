@@ -1,0 +1,28 @@
+# Configuración del dataset
+paths:
+  train_dir: "/content/qwen/DATOS_MEDICALLY_AUGMENTED_PREPROCESADO_1024x708/train"
+  val_dir: "/content/qwen/DATOS_MEDICALLY_AUGMENTED_PREPROCESADO_1024x708/val"
+  test_dir: "/content/qwen/DATOS_MEDICALLY_AUGMENTED_PREPROCESADO_1024x708/test"
+  output_dir: "./experiments"
+
+dataset:
+  image_size: [1024, 708] # Mantener proporción 1024:708
+  num_classes: 5
+  class_weights: [1.0, 2.0, 1.5, 1.2, 1.0]
+
+# Parámetros de transformación (Data Augmentation de Fase 2)
+augmentation:
+  brightness_limit: 0.2
+  contrast_limit: 0.2
+  saturation_limit: 0.2
+  hue_limit: 0.1
+  horizontal_flip_prob: 0.5
+  vertical_flip_prob: 0.2
+  rotate_limit: 10
+  shift_scale_rotate_prob: 0.5
+  blur_limit: 3
+  blur_prob: 0.1
+  clahe_prob: 0.1
+  elastic_transform_prob: 0.1
+  elastic_alpha: 1.0
+  elastic_sigma: 50.0

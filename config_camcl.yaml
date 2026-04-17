@@ -1,0 +1,130 @@
+# CAMCL Training Configuration
+# Configuration optimized for Contrastive Attention Medical Classification Learning
+# Based on safe training practices with CAMCL-specific adaptations
+
+# Dataset paths
+paths:
+  train_dir: DATOS_MEDICALLY_AUGMENTED_PREPROCESADO_1024x708/train
+  val_dir: DATOS_MEDICALLY_AUGMENTED_PREPROCESADO_1024x708/val
+  test_dir: DATOS_MEDICALLY_AUGMENTED_PREPROCESADO_1024x708/test
+  output_dir: ./experiments
+
+# Dataset configuration
+dataset:
+  image_size: [1024, 708]
+  num_classes: 5
+  class_weights: [1.0, 2.0, 1.5, 1.2, 1.0]
+
+# CAMCL-optimized data augmentation
+augmentation:
+  brightness_limit: 0.15         # Slightly higher for contrastive learning
+  contrast_limit: 0.15           # Enhanced contrast helps CAM features
+  saturation_limit: 0.1
+  hue_limit: 0.05
+  horizontal_flip_prob: 0.4      # Higher flip probability
+  vertical_flip_prob: 0.1
+  rotate_limit: 7                # Slightly more rotation
+  shift_scale_rotate_prob: 0.4   # Higher probability for spatial augmentation
+  blur_limit: 2
+  blur_prob: 0.05
+  clahe_prob: 0.1                # Higher CLAHE for better attention maps
+  elastic_transform_prob: 0.1    # Elastic transforms help contrastive learning
+  elastic_alpha: 0.8
+  elastic_sigma: 30.0
+
+# CAMCL training configuration
+training:
+  batch_size: 6                  # Optimized for CAMCL memory requirements
+  num_epochs: 80                 # CAMCL converges faster with contrastive learning
+  learning_rate: 2e-5            # Higher LR for contrastive components
+  optimizer: "adamw"
+  weight_decay: 5e-6             # Lower weight decay for contrastive learning
+  scheduler: "reduce_on_plateau"
+  scheduler_params:
+    mode: "min"
+    factor: 0.6                  # More aggressive LR reduction
+    patience: 4                  # Faster adaptation
+    min_lr: 5e-7
+    verbose: true
+  early_stopping:
+    patience: 8                  # Reduced patience for CAMCL
+    min_delta: 0.0005            # Smaller delta for fine convergence
+  gradient_clipping: 1.0         # Higher clipping for contrastive gradients
+  mixed_precision: true          # Enable for CAMCL efficiency
+  accumulate_grad_batches: 2
+  val_check_interval: 0.5
+
+# CAMCL model configuration
+model:
+  name: "CAMCLMedical"           # CAMCLMedical or CAMCLWide
+  attention_alpha: 0.5           # CAMCL attention parameter
+  attention_gamma: 0.8           # CAMCL attention parameter
+  unfreeze_batch_norm: true      # Critical for DenseNet backbone
+
+# CAMCL-specific loss configuration
+loss:
+  lambda_attention: 0.08         # Higher attention weight for CAMCL
+  lambda_contrastive: 0.1        # Contrastive learning weight
+  contrastive_temperature: 0.07  # Temperature for contrastive loss
+  label_smoothing: 0.05          # Light label smoothing
+  dice_smooth: 1e-6
+  focal_alpha: 0.25              # Focal loss parameters for medical images
+  focal_gamma: 2.0
+
+# Hardware configuration
+hardware:
+  device: "cuda"
+  num_workers: 4                 # Increased for CAMCL data loading
+  pin_memory: true
+  persistent_workers: true       # Better for CAMCL training
+  prefetch_factor: 2             # Improved data pipeline
+
+# Reproducibility
+reproducibility:
+  seed: 42
+  deterministic: true
+  benchmark: false               # Disabled for reproducibility
+
+# Experiment configuration
+experiment_suffix: "camcl_training"
+
+# Enhanced monitoring for CAMCL
+monitoring:
+  log_every_n_steps: 25          # More frequent logging
+  save_top_k: 5                  # Save more checkpoints
+  save_last: true
+  every_n_epochs: 1
+  log_attention_maps: true       # Log attention visualizations
+  log_cam_features: true         # Log CAM features
+  log_embeddings: false          # Log contrastive embeddings (memory intensive)
+
+# CAMCL stability settings
+stability:
+  check_finite: true
+  detect_anomaly: false
+  nan_to_num: true
+  gradient_clip_algorithm: "norm"
+  optimizer_eps: 1e-8
+  amsgrad: true
+  contrastive_eps: 1e-8          # Numerical stability for contrastive loss
+
+# CAMCL-specific validation
+validation:
+  compute_cam_metrics: true      # Compute CAM-based metrics
+  attention_threshold: 0.5       # Threshold for attention map evaluation
+  save_attention_samples: 10     # Number of attention map samples to save
+
+# Advanced CAMCL settings
+camcl:
+  densenet_pretrained: true      # Use pretrained DenseNet backbone
+  freeze_backbone_epochs: 0      # Don't freeze backbone (0 = never freeze)
+  contrastive_margin: 1.0        # Margin for contrastive loss
+  attention_pooling: "adaptive"  # Attention pooling method
+  cam_layer: "features"          # Layer for CAM generation
+  normalize_attention: true      # Normalize attention maps
+
+# Memory optimization for CAMCL
+memory:
+  gradient_checkpointing: false  # Disable if memory is sufficient
+  empty_cache_interval: 50       # Clear CUDA cache every N steps
+  max_split_size_mb: 128        # PyTorch memory management
