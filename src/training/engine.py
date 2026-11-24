@@ -13,10 +13,12 @@ from __future__ import annotations
 import csv
 import logging
 import math
+import os
 import platform
 import subprocess
 import sys
 import time
+import warnings
 from pathlib import Path
 from typing import Any
 
@@ -68,21 +70,6 @@ def results_dir(cfg) -> Path:
     return ROOT / cfg.paths.results_dir / str(cfg.exp_id)
 
 
-def apply_hparams_file(cfg: DictConfig) -> DictConfig:
-    """Merge ``hparams_file`` (dotted keys -> values, e.g. best_params.yaml)."""
-    if not cfg.get("hparams_file"):
-        return cfg
-    path = Path(cfg.hparams_file)
-    path = path if path.is_absolute() else ROOT / path
-    with open(path, "r", encoding="utf-8") as f:
-        hp = yaml.safe_load(f)
-    hp = hp.get("params", hp)
-    OmegaConf.set_struct(cfg, False)
-    for k, v in hp.items():
-        OmegaConf.update(cfg, k, v, merge=True)
-    return cfg
-
-
 def git_commit() -> str:
     try:
         sha = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
@@ -93,20 +80,57 @@ def git_commit() -> str:
         return f"unknown ({e})"
 
 
+def cpu_name() -> str:
+    """CPU model (Linux: /proc/cpuinfo 'model name'; elsewhere platform.processor())."""
+    try:
+        for line in Path("/proc/cpuinfo").read_text(encoding="utf-8", errors="ignore").splitlines():
+            if line.lower().startswith("model name"):
+                return line.split(":", 1)[1].strip()
+    except OSError:
+        pass
+    return platform.processor() or platform.machine()
+
+
+def nvidia_driver() -> str:
+    try:
+        return subprocess.check_output(
+            ["nvidia-smi", "--query-gpu=name,driver_version", "--format=csv,noheader"],
+            text=True, timeout=20).strip().replace("\n", "; ")
+    except Exception as e:  # pragma: no cover
+        return f"unavailable ({type(e).__name__})"
+
+
+PACKAGES = ("numpy", "pandas", "scipy", "scikit-learn", "opencv-python-headless", "opencv-python",
+            "hydra-core", "omegaconf", "optuna", "PyYAML", "matplotlib", "pillow", "statsmodels")
+
+
+def package_versions() -> list[str]:
+    from importlib import metadata
+    out = []
+    for name in PACKAGES:
+        try:
+            out.append(f"{name}: {metadata.version(name)}")
+        except metadata.PackageNotFoundError:
+            pass
+    return out
+
+
 def env_report(device: torch.device) -> str:
     lines = [f"python: {sys.version.split()[0]}", f"platform: {platform.platform()}",
-             f"processor: {platform.processor()}", f"torch: {torch.__version__}",
+             f"cpu: {cpu_name()}", f"cpu_count: {os.cpu_count()}", f"torch: {torch.__version__}",
              f"cuda (torch build): {torch.version.cuda}", f"cudnn: {torch.backends.cudnn.version()}",
              f"device: {device}"]
     if torch.cuda.is_available():
         for i in range(torch.cuda.device_count()):
             p = torch.cuda.get_device_properties(i)
             lines.append(f"gpu{i}: {p.name}, {p.total_memory / 2**30:.1f} GiB")
+        lines.append(f"nvidia-smi: {nvidia_driver()}")
     try:
         import torchvision
         lines.append(f"torchvision: {torchvision.__version__}")
     except Exception:
         pass
+    lines += package_versions()
     return "\n".join(lines) + "\n"
 
 
@@ -117,12 +141,22 @@ def write_run_info(out_dir: Path, cfg: DictConfig, device: torch.device) -> None
     (out_dir / "env.txt").write_text(env_report(device), encoding="utf-8")
 
 
-def validate_cfg(cfg: DictConfig) -> None:
+def validate_cfg(cfg: DictConfig) -> DictConfig:
+    """Make the mechanism flags consistent.
+
+    Models without attention modules (``model.use_attention=false``, e.g.
+    EfficientNetB3Plain, DRFNetBaseline) cannot inject the prior nor be aligned
+    with it: both flags are switched off with a warning (and the effective value
+    is what config_resolved.yaml records)."""
     m, l = cfg.model, cfg.loss
-    if l.use_alignment_loss and not m.use_attention:
-        raise ValueError("loss.use_alignment_loss=true requires model.use_attention=true")
-    if m.use_prior_injection and not m.use_attention:
-        raise ValueError("model.use_prior_injection=true requires model.use_attention=true")
+    if not m.use_attention:
+        for node, key in ((l, "use_alignment_loss"), (m, "use_prior_injection")):
+            if node[key]:
+                log.warning("%s has no attention modules: setting %s=false",
+                            m.name, ("loss." if node is l else "model.") + key)
+                warnings.warn(f"{m.name}: {key} forced to false (model.use_attention=false)")
+                node[key] = False
+    return cfg
 
 
 # ----------------------------------------------------------------------------- data
@@ -251,8 +285,11 @@ def run_training(cfg: DictConfig, trial=None, out_dir: Path | None = None,
                  predict: bool = True) -> dict[str, Any]:
     """Train one configuration. With ``trial`` (Optuna) report the monitored
     metric every epoch and allow pruning. Returns a summary dict."""
-    validate_cfg(cfg)
+    cfg = validate_cfg(cfg)
     out_dir = out_dir or results_dir(cfg)
+    if out_dir.exists() and any((out_dir / f).exists() for f in ("best.ckpt", "predictions_test.csv",
+                                                                  "train_log.csv"))             and not cfg.get("overwrite", False):
+        raise FileExistsError(f"{out_dir} already contains a run; use another exp_id or overwrite=true")
     out_dir.mkdir(parents=True, exist_ok=True)
     setup_logging(out_dir)
     device = resolve_device(cfg.train.device)
@@ -325,7 +362,11 @@ def run_training(cfg: DictConfig, trial=None, out_dir: Path | None = None,
 
     summary = {"exp_id": str(cfg.exp_id), "best_epoch": best_epoch, f"best_{monitor}": best,
                "parameters": n_params, "out_dir": str(out_dir)}
-    if predict and best_epoch > 0:
+    if best_epoch < 1:
+        with open(out_dir / "summary.yaml", "w", encoding="utf-8") as f:
+            yaml.safe_dump(summary | {"status": "failed: no finite validation loss"}, f, sort_keys=False)
+        raise RuntimeError(f"{cfg.exp_id}: {monitor} never finite/improving; no checkpoint written")
+    if predict:
         load_checkpoint(model, out_dir / "best.ckpt", device)
         summary["predictions"] = {k: str(v) for k, v in
                                   evaluate_splits(cfg, model, loss_fn, device, out_dir).items()}
