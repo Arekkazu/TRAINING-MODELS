@@ -9,7 +9,9 @@ defaults:
 
 seed: 42
 exp_id: ${model.name}_s${seed}      # results go to ${paths.results_dir}/${exp_id}/
-hparams_file: null                  # optional YAML from the Bayesian search (best_params.yaml)
+hparams_file: null                  # optional YAML from the Bayesian search (best_params.yaml);
+                                    # precedence: this file < hparams_file < explicit CLI overrides
+overwrite: false                    # refuse to reuse a results/<exp_id>/ that already holds a run
 
 paths:                              # relative to the repository root
   data_root: dataset/fused_dataset

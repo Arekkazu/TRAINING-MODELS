@@ -51,6 +51,8 @@ def suggest(trial: optuna.Trial, space: dict) -> dict:
 def main(argv=None):
     overrides = list(sys.argv[1:] if argv is None else argv)
     base = _bootstrap.compose(overrides)
+    if base.get("hparams_file"):
+        raise SystemExit("hparams_file is not allowed in the Bayesian search")
     oc = base.optuna
     out_dir = ROOT / oc.out_dir
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -75,13 +77,14 @@ def main(argv=None):
         cfg.train.max_train_batches = oc.max_train_batches
         cfg.train.max_val_batches = oc.max_val_batches
         cfg.exp_id = f"{oc.study_name}_trial{trial.number:03d}"
+        cfg.overwrite = True  # trial numbers are unique within a study
         summary = run_training(cfg, trial=trial, out_dir=out_dir / "trials" / f"trial_{trial.number:03d}",
                                predict=False)
         return float(summary[f"best_{monitor}"])
 
     remaining = int(oc.n_trials) - len([t for t in study.trials if t.state.is_finished()])
     if remaining > 0:
-        study.optimize(objective, n_trials=remaining, gc_after_trial=True)
+        study.optimize(objective, n_trials=remaining, gc_after_trial=True, catch=(RuntimeError,))
 
     study.trials_dataframe().to_csv(out_dir / "trials.csv", index=False, lineterminator="\n")
     complete = [t for t in study.trials if t.state == optuna.trial.TrialState.COMPLETE]

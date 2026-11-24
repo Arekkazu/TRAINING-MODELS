@@ -3,8 +3,10 @@
 
 Examples
     python scripts/train.py                                   # CSANetMedical, seed 42
-    python scripts/train.py model=efficientnet_b3_plain seed=43
+    python scripts/train.py model=efficientnet_b3_plain seed=43     # no attention: alignment
+                                                              # loss / injection auto-disabled
     python scripts/train.py hparams_file=results/bo_CSANetMedical/best_params.yaml
+    python scripts/train.py hparams_file=... loss.lambda_att=0.3   # CLI beats hparams_file
     python scripts/train.py model.use_prior_injection=false loss.lambda_att=0 exp_id=A1_s42
     python scripts/train.py --config-name config ...          # alternative top-level config
 
@@ -19,7 +21,8 @@ import sys
 
 import _bootstrap  # noqa: F401
 
-from src.training.engine import apply_hparams_file, run_training
+from src.training.config import check_overrides_applied
+from src.training.engine import run_training, validate_cfg
 
 
 def parse(argv):
@@ -39,7 +42,12 @@ def parse(argv):
 
 def main(argv=None):
     config_name, overrides = parse(sys.argv[1:] if argv is None else argv)
-    cfg = apply_hparams_file(_bootstrap.compose(overrides, config_name))
+    cfg = validate_cfg(_bootstrap.compose_config(overrides, config_name))
+    mech = {"loss.use_alignment_loss", "model.use_prior_injection"}
+    bad = [b for b in check_overrides_applied(cfg, overrides)
+           if not (b.split(":")[0] in mech and not cfg.model.use_attention)]
+    if bad:
+        sys.exit(f"overrides not applied: {bad}")
     run_training(cfg)
 
 

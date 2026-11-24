@@ -10,9 +10,11 @@ CONFIG_DIR = ROOT / "config"
 
 def compose(overrides=None, config_name: str = "config"):
     """Compose the Hydra config outside @hydra.main (for utility scripts)."""
-    from hydra import compose as _compose, initialize_config_dir
-    from omegaconf import OmegaConf
-    with initialize_config_dir(config_dir=str(CONFIG_DIR), version_base="1.3"):
-        cfg = _compose(config_name=config_name, overrides=list(overrides or []))
-    OmegaConf.set_struct(cfg, False)
-    return cfg
+    from src.training.config import compose as _compose
+    return _compose(overrides, config_name)
+
+
+def compose_config(overrides=None, config_name: str = "config"):
+    """Compose with precedence config < hparams_file < explicit CLI overrides."""
+    from src.training.config import compose_config as _cc
+    return _cc(overrides, config_name)
