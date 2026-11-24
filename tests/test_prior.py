@@ -85,3 +85,10 @@ def test_augmentation_applies_same_warp_to_image_and_prior():
     img2, p2 = aug(img.copy(), p.copy(), rng)
     np.testing.assert_allclose(img2[:, :, 0], p2, atol=1e-5)
     assert not np.allclose(p2, p)  # something actually moved
+
+
+def test_cache_key_includes_fov_crop():
+    from src.data.io import cache_path
+    a = cache_path("c", (512, 736), "img", True)
+    b = cache_path("c", (512, 736), "img", False)
+    assert a != b and a.parent.name == "512x736" and b.parent.name == "512x736_nofov"

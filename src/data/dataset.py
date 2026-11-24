@@ -66,7 +66,7 @@ class RetinaDataset(Dataset):
         """uint8 RGB [H,W,3], FOV-cropped and resized to image_size (cache if present)."""
         row = self.df.iloc[i]
         if self.cache_root is not None:
-            cp = cache_path(self.cache_root, self.size, row["image_id"])
+            cp = cache_path(self.cache_root, self.size, row["image_id"], self.fov_crop)
             if cp.exists():
                 return read_rgb(cp)
         img = read_rgb(self.data_root / row["rel_path"])

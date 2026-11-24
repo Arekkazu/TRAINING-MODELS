@@ -30,7 +30,7 @@ def main():
     root = _bootstrap.ROOT
     df = load_manifest(root / cfg.paths.manifest, None, cfg.data.get("max_per_class"), cfg.seed)
     size = tuple(cfg.data.image_size)
-    jobs = [(root / cfg.paths.data_root / r.rel_path, cache_path(root / cfg.paths.cache_dir, size, r.image_id),
+    jobs = [(root / cfg.paths.data_root / r.rel_path, cache_path(root / cfg.paths.cache_dir, size, r.image_id, bool(cfg.data.fov_crop)),
              size, bool(cfg.data.fov_crop)) for r in df.itertuples()]
     done = 0
     with ProcessPoolExecutor(args.workers) as ex:
@@ -38,7 +38,7 @@ def main():
             done += done_i
             if done % 500 == 0:
                 print(f"  {done}/{len(jobs)}")
-    print(f"cached {done} images in {cache_path(root / cfg.paths.cache_dir, size, 'x').parent}")
+    print(f"cached {done} images in {cache_path(root / cfg.paths.cache_dir, size, 'x', bool(cfg.data.fov_crop)).parent}")
 
 
 if __name__ == "__main__":

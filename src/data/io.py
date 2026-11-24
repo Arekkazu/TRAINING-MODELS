@@ -47,5 +47,7 @@ def crop_and_resize(img_rgb: np.ndarray, size_hw, fov_crop: bool = True,
     return cv2.resize(img_rgb, (w, h), interpolation=interpolation)
 
 
-def cache_path(cache_root: str | Path, size_hw, image_id: str) -> Path:
-    return Path(cache_root) / f"{int(size_hw[0])}x{int(size_hw[1])}" / f"{image_id}.png"
+def cache_path(cache_root: str | Path, size_hw, image_id: str, fov_crop: bool = True) -> Path:
+    """data/cache/<H>x<W>/ (FOV-cropped) or data/cache/<H>x<W>_nofov/ (no crop)."""
+    sub = f"{int(size_hw[0])}x{int(size_hw[1])}" + ("" if fov_crop else "_nofov")
+    return Path(cache_root) / sub / f"{image_id}.png"
