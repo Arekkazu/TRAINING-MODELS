@@ -164,7 +164,7 @@ def main():
     val_ds = build_dataset(cfg, "val", _bootstrap.ROOT, train=False)
     test_loader = make_loader(test_ds, cfg, False, 8)
     calib_loader = make_loader(val_ds, cfg, False, 8)
-    cuda = torch.device("cuda") if torch.cuda.is_available() else None
+    cuda = torch.device("cuda") if torch.cuda.is_available() and torch.cuda.device_count() > 0 else None
     model_cpu = model.cpu().eval()
 
     pre = preprocessing_latency(test_ds)

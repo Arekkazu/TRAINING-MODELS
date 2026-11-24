@@ -56,11 +56,21 @@ def strip_seed(exp_id: str) -> str:
 
 
 def find_prediction_files(dirs: Sequence[str], split: str = "test") -> List[Path]:
+    """``dirs`` may hold directories (searched for predictions_<split>.csv) or files.
+
+    A file stands for the ``test`` split (e.g. predictions_external.csv); for any
+    other split its sibling predictions_<split>.csv is used when it exists, so a
+    file is never compared with itself (final audit F1)."""
     files: List[Path] = []
     for d in dirs:
         p = Path(d)
         if p.is_file():
-            files.append(p)
+            if split == "test":
+                files.append(p)
+            else:
+                sib = p.parent / f"predictions_{split}.csv"
+                if sib.exists() and sib.resolve() != p.resolve():
+                    files.append(sib)
         else:
             files.extend(sorted(p.rglob(f"predictions_{split}.csv")))
     return sorted(set(files))

@@ -68,7 +68,8 @@ def setup_logging(out_dir: Path | None = None) -> None:
 
 def resolve_device(name: str = "auto") -> torch.device:
     if name == "auto":
-        return torch.device("cuda" if torch.cuda.is_available() else "cpu")
+        # device_count() > 0: with CUDA_VISIBLE_DEVICES="" some builds still report is_available()
+        return torch.device("cuda" if torch.cuda.is_available() and torch.cuda.device_count() > 0 else "cpu")
     return torch.device(name)
 
 
@@ -79,9 +80,12 @@ def results_dir(cfg) -> Path:
 def git_commit() -> str:
     try:
         sha = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
-        dirty = subprocess.check_output(["git", "status", "--porcelain", "--untracked-files=no"],
-                                        cwd=ROOT, text=True).strip()
-        return sha + (" (dirty working tree)" if dirty else "")
+        changed = subprocess.check_output(["git", "status", "--porcelain", "--untracked-files=no"],
+                                          cwd=ROOT, text=True).rstrip("\n")
+        lines = [sha, f"dirty: {'yes' if changed.strip() else 'no'}"]
+        if changed.strip():
+            lines += ["changed files (git status --porcelain):"] + [f"  {l}" for l in changed.splitlines()]
+        return "\n".join(lines)
     except Exception as e:  # pragma: no cover
         return f"unknown ({e})"
 
@@ -121,10 +125,18 @@ def package_versions() -> list[str]:
     return out
 
 
+def _cudnn_version() -> str:
+    """cuDNN version; robust when no GPU is visible (CUDA_VISIBLE_DEVICES="")."""
+    try:
+        return str(torch.backends.cudnn.version())
+    except Exception as e:  # pragma: no cover - depends on the driver
+        return f"unavailable ({type(e).__name__})"
+
+
 def env_report(device: torch.device) -> str:
     lines = [f"python: {sys.version.split()[0]}", f"platform: {platform.platform()}",
              f"cpu: {cpu_name()}", f"cpu_count: {os.cpu_count()}", f"torch: {torch.__version__}",
-             f"cuda (torch build): {torch.version.cuda}", f"cudnn: {torch.backends.cudnn.version()}",
+             f"cuda (torch build): {torch.version.cuda}", f"cudnn: {_cudnn_version()}",
              f"device: {device}"]
     if torch.cuda.is_available():
         for i in range(torch.cuda.device_count()):
