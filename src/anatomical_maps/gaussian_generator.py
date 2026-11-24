@@ -126,11 +126,21 @@ class PriorBank:
 
 
 def resolve_prior_key(disc_side: str, confidence: float | None = None, eye: str | None = None,
-                      mode: str = "none", threshold: float = 0.1) -> str:
-    """Which prior map an image uses (left / right / center), see module docstring."""
+                      mode: str = "none", threshold: float = 0.1,
+                      high_threshold: float | None = None) -> str:
+    """Which prior map an image uses (left / right / center).
+
+    Two-threshold rule: the heuristic side is used when
+    ``threshold <= confidence < high_threshold`` (``high_threshold=None``: no upper
+    limit); outside that range the fallback ``mode`` applies (``laterality`` for
+    images with a known eye, otherwise ``center``). ``mode="none"`` disables the rule.
+    """
     if mode not in LOW_CONFIDENCE_MODES:
         raise ValueError(f"low_confidence must be one of {LOW_CONFIDENCE_MODES}, got {mode!r}")
-    if mode == "none" or confidence is None or confidence != confidence or confidence >= threshold:
+    if mode == "none" or confidence is None or confidence != confidence:
+        return disc_side
+    inside = confidence >= threshold and (high_threshold is None or confidence < high_threshold)
+    if inside:
         return disc_side
     if mode == "laterality" and eye in DISC_SIDES:
         return eye

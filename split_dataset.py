@@ -40,12 +40,15 @@ import numpy as np
 import pandas as pd
 from sklearn.model_selection import StratifiedGroupKFold
 
+from src.data.disc_side import estimate_disc_side_v2
+
 ROOT = Path(__file__).resolve().parent
 RE_EYEPACS = re.compile(r"^(\d+)_(left|right)\.jpe?g$", re.IGNORECASE)
 RE_APTOS = re.compile(r"^ap_([0-9a-f]+)\.png$", re.IGNORECASE)
 RE_AUG = re.compile(r"_aug\d+", re.IGNORECASE)
 COLUMNS = ["image_id", "rel_path", "source", "patient_id", "eye", "eye_estimated",
-           "disc_side", "disc_side_heuristic", "disc_confidence", "grade", "split", "sha1"]
+           "disc_side", "disc_side_heuristic", "disc_confidence", "disc_side_heuristic_v1",
+           "disc_confidence_v1", "grade", "split", "sha1"]
 
 
 def sha1_of(path: Path) -> str:
@@ -198,14 +201,19 @@ def main(argv=None):
     df = pd.concat(parts).reset_index(drop=True)
 
     print(f"[hash+disc] processing {len(df)} sampled images ...")
-    sha, side_h, conf = [], [], []
+    sha, side_h, conf, side_1, conf_1 = [], [], [], [], []
     for rel in df["rel_path"]:
         p = data_root / rel
         sha.append(sha1_of(p))
-        s, c = estimate_disc_side(read_rgb(p))
+        img = read_rgb(p)
+        s, c = estimate_disc_side_v2(img)
         side_h.append(s)
         conf.append(round(c, 4))
+        s1, c1 = estimate_disc_side(img)  # v1, kept: it defines the annotation strata
+        side_1.append(s1)
+        conf_1.append(round(c1, 4))
     df["sha1"], df["disc_side_heuristic"], df["disc_confidence"] = sha, side_h, conf
+    df["disc_side_heuristic_v1"], df["disc_confidence_v1"] = side_1, conf_1
     assert df["sha1"].is_unique, "duplicate sha1 in the sampled set"
 
     is_ep = df["source"] == "eyepacs"

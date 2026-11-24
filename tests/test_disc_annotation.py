@@ -42,23 +42,38 @@ def test_wilson():
     assert lo == pytest.approx(0.8256, abs=1e-3) and hi == pytest.approx(0.9448, abs=1e-3)
 
 
-def test_validation_recommends_laterality_when_it_is_better():
+def test_validation_v2_against_annotation():
+    """analyse(): v2/v1 accuracies come from the manifests, rule fallbacks score as documented."""
     from validate_disc_heuristic import analyse
-    rows = []
-    for k in range(100):  # low confidence: heuristic wrong, laterality right
-        conf = 0.05 if k < 40 else 0.8
+    rows, pool = [], []
+    for k in range(40):
         truth = "left" if k % 2 else "right"
-        heur = truth if conf > 0.5 else ("right" if truth == "left" else "left")
+        wrong = "right" if truth == "left" else "left"
+        v2_ok = k >= 8                      # v2 wrong on the first 8
         rows.append({"image_id": f"i{k}", "source": "eyepacs", "grade": 0, "eye": truth,
-                     "disc_side_heuristic": heur, "disc_confidence": conf, "annotation": truth})
-    rows.append({"image_id": "nv", "source": "eyepacs", "grade": 0, "eye": "left",
-                 "disc_side_heuristic": "left", "disc_confidence": 0.5, "annotation": "not_visible"})
-    summary, by_bin, thresholds, confusion = analyse(pd.DataFrame(rows))
-    assert summary["heuristic_unweighted_sample"]["accuracy"] == pytest.approx(0.6)
-    assert summary["n_not_visible"] == 1
-    rec = summary["recommendation"]
-    assert rec["low_confidence"] == "laterality" and rec["hybrid_accuracy_eyepacs"] == pytest.approx(1.0)
-    assert 0.05 < rec["low_confidence_threshold"] <= 0.5
+                     "disc_side_heuristic": wrong, "disc_confidence": 0.99,   # v1 at annotation time
+                     "annotation": truth, "protocol": "blind_v2"})
+        pool.append({"image_id": f"i{k}", "rel_path": "x", "source": "eyepacs", "grade": 0,
+                     "disc_side_heuristic": truth if v2_ok else wrong,
+                     "disc_confidence": 0.5 if v2_ok else 0.01,
+                     "disc_side_heuristic_v1": wrong, "disc_confidence_v1": 0.99})
+    rows.append({"image_id": "nv", "source": "eyepacs", "grade": 0, "eye": "left", "disc_side_heuristic": "left",
+                 "disc_confidence": 0.5, "annotation": "not_visible", "protocol": "blind_v2"})
+    pool.append({"image_id": "nv", "rel_path": "x", "source": "eyepacs", "grade": 0, "disc_side_heuristic": "left",
+                 "disc_confidence": 0.5, "disc_side_heuristic_v1": "left", "disc_confidence_v1": 0.5})
+    pools = {"manifest": pd.DataFrame(pool)}
+    none_rule = {"mode": "none", "t_low": 0.0, "t_high": None, "disc_heuristic": "v2"}
+    s, by_bin, conf, vis = analyse(pd.DataFrame(rows), pools, none_rule, n_boot=50)
+    assert s["n_not_visible"] == 1 and s["n_visible"] == 40
+    assert s["v2_unweighted_sample"]["accuracy"] == pytest.approx(32 / 40)
+    assert s["v1_unweighted_sample"]["accuracy"] == pytest.approx(0.0)
+    assert s["rule_score_unweighted"] == pytest.approx(32 / 40)
+    lat_rule = {"mode": "laterality", "t_low": 0.05, "t_high": None, "disc_heuristic": "v2"}
+    s2, *_ = analyse(pd.DataFrame(rows), pools, lat_rule, n_boot=50)
+    assert s2["rule_score_unweighted"] == pytest.approx(1.0) and s2["rule_n_fallback"] == 8
+    centered = {"mode": "centered", "t_low": 0.05, "t_high": None, "disc_heuristic": "v2"}
+    s3, *_ = analyse(pd.DataFrame(rows), pools, centered, n_boot=50)
+    assert s3["rule_score_unweighted"] == pytest.approx((32 + 0.5 * 8) / 40)
 
 
 def test_weighted_accuracy_reweights_to_the_pool():

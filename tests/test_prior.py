@@ -132,3 +132,13 @@ def test_dataset_uses_low_confidence_prior(tmp_path):
     np.testing.assert_allclose(ds[1]["prior"][0].numpy(), build_prior("anatomical", H, W, "right"))
     ds2 = RetinaDataset(df, tmp_path, (H, W))
     assert ds2.prior_keys == ["left", "left", "right"]
+
+
+def test_two_threshold_rule():
+    from src.anatomical_maps import resolve_prior_key
+    kw = dict(mode="laterality", threshold=0.1, high_threshold=0.95)
+    assert resolve_prior_key("left", 0.50, "right", **kw) == "left"        # inside [t_low, t_high)
+    assert resolve_prior_key("left", 0.05, "right", **kw) == "right"       # below: laterality
+    assert resolve_prior_key("left", 0.97, "right", **kw) == "right"       # above: laterality
+    assert resolve_prior_key("left", 0.97, "unknown", **kw) == "center"    # APTOS: centered
+    assert resolve_prior_key("left", 0.97, "right", "laterality", 0.1, None) == "left"  # no upper limit

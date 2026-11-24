@@ -1,0 +1,53 @@
+{
+  "n_annotated": 240,
+  "n_not_visible": 25,
+  "heuristic_unweighted_sample": {
+    "n": 215,
+    "correct": 180,
+    "accuracy": 0.8372093023255814,
+    "ci95_low": 0.7820212290574614,
+    "ci95_high": 0.880558890730556
+  },
+  "laterality_eyepacs": {
+    "n": 179,
+    "correct": 117,
+    "accuracy": 0.6536312849162011,
+    "ci95_low": 0.5813602159171586,
+    "ci95_high": 0.7194468349275652
+  },
+  "annotators": [
+    "DFRL"
+  ],
+  "heuristic_weighted": {
+    "manifest": {
+      "n_annotated_in_pool": 154,
+      "n_pool": 3540,
+      "accuracy_weighted": 0.912910487705047,
+      "ci95_low": 0.873021630301313,
+      "ci95_high": 0.9489249787475204,
+      "coverage": 0.9968926553672316,
+      "n_strata": 23,
+      "method": "post-stratified by source x grade x confidence bin; stratified bootstrap CI"
+    },
+    "manifest_fused": {
+      "n_annotated_in_pool": 167,
+      "n_pool": 3540,
+      "accuracy_weighted": 0.9102792079837273,
+      "ci95_low": 0.8710366212178999,
+      "ci95_high": 0.9482819849669465,
+      "coverage": 0.9875706214689266,
+      "n_strata": 25,
+      "method": "post-stratified by source x grade x confidence bin; stratified bootstrap CI"
+    }
+  },
+  "recommendation": {
+    "low_confidence": "none",
+    "low_confidence_threshold": 0.0,
+    "hybrid_accuracy_eyepacs": 0.8100558659217877,
+    "rule": "maximise accuracy of heuristic>=t / laterality<t on EyePACS"
+  },
+  "annotations_file": "data/disc_side_annotations.csv",
+  "protocols": [
+    "blind_v2"
+  ]
+}

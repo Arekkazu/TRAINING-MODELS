@@ -1,0 +1,118 @@
+{
+  "n_annotated": 240,
+  "n_not_visible": 19,
+  "n_visible": 221,
+  "heuristic_version": "v2",
+  "heuristic_params": {
+    "work_width": 256,
+    "fov_threshold": 15,
+    "rim_frac": 0.12,
+    "background_sigma": 0.15,
+    "sigma_small": 0.03,
+    "sigma_large": 0.08,
+    "band": 0.3,
+    "channel": "red_green"
+  },
+  "rule": {
+    "mode": "none",
+    "t_low": 0.0,
+    "t_high": null,
+    "disc_heuristic": "v2"
+  },
+  "v2_unweighted_sample": {
+    "n": 221,
+    "correct": 209,
+    "accuracy": 0.9457013574660633,
+    "ci95_low": 0.9075035265071596,
+    "ci95_high": 0.9686694045584716
+  },
+  "v1_unweighted_sample": {
+    "n": 221,
+    "correct": 183,
+    "accuracy": 0.8280542986425339,
+    "ci95_low": 0.7728106314301539,
+    "ci95_high": 0.8720882264607928
+  },
+  "laterality_eyepacs": {
+    "n": 168,
+    "correct": 118,
+    "accuracy": 0.7023809523809523,
+    "ci95_low": 0.6293474400706631,
+    "ci95_high": 0.7663661465496283
+  },
+  "rule_score_unweighted": 0.9457013574660633,
+  "rule_n_fallback": 0,
+  "v2_weighted": {
+    "manifest": {
+      "n_annotated_in_pool": 146,
+      "n_pool": 3540,
+      "accuracy_weighted": 0.9777945924132364,
+      "ci95_low": 0.9564024246704332,
+      "ci95_high": 0.9948681732580037,
+      "coverage": 1.0,
+      "n_strata": 25,
+      "method": "post-stratified by source x grade x confidence bin; stratified bootstrap CI"
+    },
+    "manifest_fused": {
+      "n_annotated_in_pool": 179,
+      "n_pool": 3540,
+      "accuracy_weighted": 0.9828890192009864,
+      "ci95_low": 0.961077029485618,
+      "ci95_high": 0.9975278918008631,
+      "coverage": 0.8946327683615819,
+      "n_strata": 34,
+      "method": "post-stratified by source x grade x confidence bin; stratified bootstrap CI"
+    }
+  },
+  "v1_weighted": {
+    "manifest": {
+      "n_annotated_in_pool": 146,
+      "n_pool": 3540,
+      "accuracy_weighted": 0.9579701372074254,
+      "ci95_low": 0.9319701708366962,
+      "ci95_high": 0.9796309187516815,
+      "coverage": 1.0,
+      "n_strata": 25,
+      "method": "post-stratified by source x grade x confidence bin; stratified bootstrap CI"
+    },
+    "manifest_fused": {
+      "n_annotated_in_pool": 179,
+      "n_pool": 3540,
+      "accuracy_weighted": 0.9608612627242246,
+      "ci95_low": 0.9337876088231314,
+      "ci95_high": 0.98137169771603,
+      "coverage": 0.8946327683615819,
+      "n_strata": 34,
+      "method": "post-stratified by source x grade x confidence bin; stratified bootstrap CI"
+    }
+  },
+  "rule_weighted": {
+    "manifest": {
+      "n_annotated_in_pool": 146,
+      "n_pool": 3540,
+      "accuracy_weighted": 0.9777945924132364,
+      "ci95_low": 0.9564024246704332,
+      "ci95_high": 0.9948681732580037,
+      "coverage": 1.0,
+      "n_strata": 25,
+      "method": "post-stratified by source x grade x confidence bin; stratified bootstrap CI"
+    },
+    "manifest_fused": {
+      "n_annotated_in_pool": 179,
+      "n_pool": 3540,
+      "accuracy_weighted": 0.9828890192009864,
+      "ci95_low": 0.961077029485618,
+      "ci95_high": 0.9975278918008631,
+      "coverage": 0.8946327683615819,
+      "n_strata": 34,
+      "method": "post-stratified by source x grade x confidence bin; stratified bootstrap CI"
+    }
+  },
+  "annotators": [
+    "DFRL"
+  ],
+  "annotations_file": "data/disc_side_annotations_unblinded_v1.csv",
+  "protocols": [
+    "unknown"
+  ]
+}

@@ -109,19 +109,23 @@ def weighted_accuracy(vis: pd.DataFrame, pool: pd.DataFrame, correct_col: str = 
                       n_boot: int = 2000, seed: int = 2026) -> dict:
     """Accuracy re-weighted to the population ``pool`` (a manifest).
 
-    Strata = source x grade x confidence bin. acc_w = sum_s N_s acc_s / sum_s N_s over
+    Strata = source x grade x confidence bin of the SAMPLING DESIGN, i.e. the v1
+    heuristic confidence (pool column ``disc_confidence_v1`` when present, the
+    annotation file's ``conf_bin``). ``correct_col`` may be 0/1 or a score in [0, 1].
+    acc_w = sum_s N_s acc_s / sum_s N_s over
     the pool strata that have at least one annotated (visible) image; ``coverage`` is
     the fraction of the pool in those strata. 95 % CI: stratified bootstrap
     (resampling the annotated images within each stratum), percentile.
     """
     pool = pool.copy()
-    pool["conf_bin"] = conf_bin(pool["disc_confidence"]).values
+    conf_col = "disc_confidence_v1" if "disc_confidence_v1" in pool else "disc_confidence"
+    pool["conf_bin"] = conf_bin(pool[conf_col]).values
     n_pool = pool.groupby(STRATUM).size().rename("N")
     v = vis.copy()
     if "conf_bin" not in v or v["conf_bin"].isna().any():
         v["conf_bin"] = conf_bin(v["disc_confidence"]).values
     v = v[v["image_id"].astype(str).isin(set(pool["image_id"].astype(str)))]
-    groups = {k: g[correct_col].astype(bool).to_numpy() for k, g in v.groupby(STRATUM)}
+    groups = {k: g[correct_col].astype(float).to_numpy() for k, g in v.groupby(STRATUM)}
     keys = [k for k in groups if k in n_pool.index]
     if not keys:
         return {"n_annotated_in_pool": 0, "accuracy_weighted": float("nan"), "ci95_low": float("nan"),

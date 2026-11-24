@@ -49,7 +49,7 @@ class RetinaDataset(Dataset):
                  mean=(0.5, 0.5, 0.5), std=(0.25, 0.25, 0.25), train: bool = False,
                  aug: AugParams | None = None, cache_root: str | Path | None = None,
                  fov_crop: bool = True, low_confidence: str = "none",
-                 low_confidence_threshold: float = 0.1):
+                 low_confidence_threshold: float = 0.1, high_confidence_threshold: float | None = None):
         self.df = df.reset_index(drop=True)
         self.data_root = Path(data_root)
         self.size = (int(image_size[0]), int(image_size[1]))
@@ -62,7 +62,9 @@ class RetinaDataset(Dataset):
         conf = self.df["disc_confidence"] if "disc_confidence" in self.df else pd.Series([None] * len(self.df))
         eye = self.df["eye"] if "eye" in self.df else pd.Series(["unknown"] * len(self.df))
         self.prior_keys = [resolve_prior_key(s, None if c is None else float(c), e, low_confidence,
-                                             float(low_confidence_threshold))
+                                             float(low_confidence_threshold),
+                                             None if high_confidence_threshold is None
+                                             else float(high_confidence_threshold))
                            for s, c, e in zip(self.df["disc_side"], conf, eye)]
 
     def __len__(self) -> int:
@@ -128,4 +130,5 @@ def build_dataset(cfg: Mapping, split: str, root: Path, train: bool | None = Non
         fov_crop=data.get("fov_crop", True),
         low_confidence=(cfg.get("prior") or {}).get("low_confidence", "none"),
         low_confidence_threshold=(cfg.get("prior") or {}).get("low_confidence_threshold", 0.1),
+        high_confidence_threshold=(cfg.get("prior") or {}).get("high_confidence_threshold", None),
     )

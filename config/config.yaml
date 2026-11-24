@@ -50,8 +50,16 @@ prior:                              # anatomical prior P; sigmas as fractions of
   w_disc: 0.8
   w_vessels: 0.6
   centered_sigma_frac: 0.20         # prior_type=centered_gaussian
-  low_confidence: none              # none | centered | laterality (images with disc_confidence < threshold)
-  low_confidence_threshold: 0.1     # set from scripts/validate_disc_heuristic.py (manual annotation)
+  # Disc-side rule (results/disc_validation/PROTOCOL.md): use the image heuristic (v2,
+  # src/data/disc_side.py) when low_confidence_threshold <= disc_confidence <
+  # high_confidence_threshold (null = no upper limit); otherwise fall back to
+  # low_confidence = laterality (EyePACS eye; centered when unknown) | centered.
+  # Chosen on the development set (v1): the heuristic everywhere (no fallback),
+  # because no fallback improved the development score by >= 1 percentage point.
+  low_confidence: none              # none | centered | laterality
+  low_confidence_threshold: 0.0
+  high_confidence_threshold: null
+  disc_heuristic: v2                # version of the disc_side columns in the manifests
 
 loss:
   label_smoothing: 0.1

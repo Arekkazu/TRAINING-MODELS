@@ -51,7 +51,7 @@ def preprocessing_latency(ds, n_images: int = 50) -> dict:
     latency does NOT include: FOV crop + resize, optic-disc side estimation
     (same heuristic as split_dataset.py), prior lookup and normalisation.
     Images are decoded beforehand (file I/O and JPEG/PNG decoding excluded)."""
-    from split_dataset import estimate_disc_side
+    from src.data.disc_side import estimate_disc_side_v2 as estimate_disc_side
     from src.data.io import crop_and_resize, read_rgb
     from src.data.transforms import normalize
     raws = [read_rgb(ds.data_root / ds.df.iloc[i]["rel_path"]) for i in range(min(n_images, len(ds)))]

@@ -34,6 +34,7 @@ import _bootstrap  # noqa: F401
 import pandas as pd
 
 from split_dataset import COLUMNS, estimate_disc_side, read_rgb, sha1_of
+from src.data.disc_side import estimate_disc_side_v2
 
 VARIANTS = {"main": "data/manifest.csv", "fused": "data/manifest_fused.csv"}
 
@@ -54,13 +55,15 @@ def hash_and_side(labels: pd.DataFrame, images: Path, ext: str) -> pd.DataFrame:
         iid = str(r.id_code).strip()
         f = images / f"{iid}{ext}"
         rec = {"id_code": iid, "diagnosis": int(r.diagnosis), "file": f, "sha1": None, "side": None,
-               "conf": None, "status": "ok"}
+               "conf": None, "side1": None, "conf1": None, "status": "ok"}
         if not f.exists():
             rec["status"] = "missing_file"
         else:
             rec["sha1"] = sha1_of(f)
             try:
-                rec["side"], rec["conf"] = estimate_disc_side(read_rgb(f))
+                img = read_rgb(f)
+                rec["side"], rec["conf"] = estimate_disc_side_v2(img)
+                rec["side1"], rec["conf1"] = estimate_disc_side(img)
             except IOError:
                 rec["status"] = "unreadable"
         rows.append(rec)
@@ -99,7 +102,8 @@ def build_variant(info: pd.DataFrame, images: Path, excl_ids: set[str], excl_sha
             rows.append({"image_id": f"aptos2019_{r.id_code}", "rel_path": Path(r.file).relative_to(images).as_posix(),
                          "source": "aptos2019", "patient_id": f"aptos2019_{r.id_code}", "eye": "unknown",
                          "eye_estimated": r.side, "disc_side": r.side, "disc_side_heuristic": r.side,
-                         "disc_confidence": round(float(r.conf), 4), "grade": int(r.diagnosis),
+                         "disc_confidence": round(float(r.conf), 4), "disc_side_heuristic_v1": r.side1,
+                         "disc_confidence_v1": round(float(r.conf1), 4), "grade": int(r.diagnosis),
                          "split": "external", "sha1": r.sha1})
     return (pd.DataFrame(rows, columns=COLUMNS),
             pd.DataFrame(excluded, columns=["id_code", "diagnosis", "reason", "duplicate_of"]))

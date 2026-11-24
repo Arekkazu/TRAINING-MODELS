@@ -14,6 +14,7 @@
 # --- Experiment results (local; only final tables are versioned) ---
 /results/*
 !/results/tables/
+!/results/disc_validation/
 *.zip
 *.tar
 *.tar.gz
