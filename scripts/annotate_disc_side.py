@@ -1,22 +1,26 @@
 #!/usr/bin/env python
-"""Manual annotation of the optic-disc side (to validate the image heuristic).
+"""BLIND manual annotation of the optic-disc side (to validate the image heuristic).
 
-    python scripts/annotate_disc_side.py --annotator DR_X [--n 240] [--seed 42]
-        [--manifests data/manifest.csv data/manifest_fused.csv]
+    python scripts/annotate_disc_side.py --annotator INITIALS [--n 240] [--seed 43]
 
-1. A stratified sample (source x grade x heuristic-confidence bin, >= --n
-   images, seeded) is drawn once and saved to data/disc_side_annotation_sample.csv;
-   later sessions reuse it.
-2. A matplotlib window shows one image at a time (FOV-cropped; the heuristic's
-   answer is NOT shown, so the annotation is blind). Keys:
+Protocol v2 (blind; replaces v1, see below):
+1. A stratified sample (source x grade x heuristic-confidence bin, >= --n images,
+   seeded) is drawn once and saved to data/disc_side_annotation_sample.csv; later
+   sessions reuse it. Images annotated in the unblinded v1 session
+   (data/disc_side_annotations_unblinded_v1.csv) are excluded.
+2. A matplotlib window shows one FOV-cropped image at a time. Only an anonymous
+   counter "k/N" is shown: no image_id, file name, source, grade, laterality or
+   heuristic output (v1 showed the image_id, which contains _left/_right, so the
+   v1 annotation was NOT blind to laterality and is kept only as an archive).
+   Keys:
       left arrow  = disc on the LEFT of the image
       right arrow = disc on the RIGHT
       down arrow  = disc not visible / cannot tell
       u           = undo the last annotation
       q           = save and quit
-3. Every key press is saved to data/disc_side_annotations.csv (resumable: the
-   images already annotated are skipped).
-Then run scripts/validate_disc_heuristic.py.
+3. Every key press is saved to data/disc_side_annotations.csv (resumable; column
+   protocol = blind_v2).
+Then run scripts/validate_disc_heuristic.py (population-weighted accuracy).
 """
 import argparse
 
@@ -34,15 +38,23 @@ def load_pool(manifests):
     return pd.concat(dfs).drop_duplicates("image_id").reset_index(drop=True)
 
 
+def title_text(k: int, n: int) -> str:
+    """The ONLY text shown with an image (kept separate so a test can check it)."""
+    return f"{k}/{n}    [<- left | -> right | v not visible | u undo | q quit]"
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--annotator", required=True)
     ap.add_argument("--n", type=int, default=240)
-    ap.add_argument("--seed", type=int, default=42)
+    ap.add_argument("--seed", type=int, default=43)
     ap.add_argument("--manifests", nargs="+", default=["data/manifest.csv", "data/manifest_fused.csv"])
+    ap.add_argument("--exclude", nargs="*", default=["data/disc_side_annotations_unblinded_v1.csv"],
+                    help="annotation files whose images must not be shown again")
     ap.add_argument("--sample", default="data/disc_side_annotation_sample.csv")
     ap.add_argument("--out", default="data/disc_side_annotations.csv")
     ap.add_argument("--data-root", default="dataset/fused_dataset")
+    ap.add_argument("--sample-only", action="store_true", help="draw/save the sample and exit")
     a = ap.parse_args()
     root = _bootstrap.ROOT
     sample_path = root / a.sample
@@ -50,9 +62,15 @@ def main():
         sample = pd.read_csv(sample_path, dtype={"image_id": str})
         print(f"reusing sample {a.sample} ({len(sample)} images)")
     else:
-        sample = stratified_sample(load_pool(a.manifests), a.n, a.seed)
+        excl = set()
+        for f in a.exclude:
+            if (root / f).exists():
+                excl |= set(pd.read_csv(root / f, dtype={"image_id": str})["image_id"])
+        sample = stratified_sample(load_pool(a.manifests), a.n, a.seed, exclude_ids=excl)
         sample.to_csv(sample_path, index=False, lineterminator="\n")
-        print(f"new stratified sample -> {a.sample} ({len(sample)} images)")
+        print(f"new stratified sample -> {a.sample} ({len(sample)} images; {len(excl)} excluded from v1)")
+    if a.sample_only:
+        return
     store = AnnotationStore(root / a.out, a.annotator)
     todo = [i for i in range(len(sample)) if sample.loc[i, "image_id"] not in store.done()]
     print(f"{len(sample) - len(todo)} already annotated, {len(todo)} to go")
@@ -63,7 +81,12 @@ def main():
     plt.rcParams["keymap.back"] = []  # free the arrow keys from matplotlib's navigation
     plt.rcParams["keymap.forward"] = []
     plt.rcParams["keymap.quit"] = []
+    plt.rcParams["toolbar"] = "None"  # no toolbar / coordinate read-out
     fig, ax = plt.subplots(figsize=(10, 7))
+    try:
+        fig.canvas.manager.set_window_title("disc side annotation")
+    except Exception:
+        pass
     state = {"pos": 0}
 
     def show():
@@ -75,9 +98,7 @@ def main():
         ax.clear()
         ax.imshow(img)
         ax.set_axis_off()
-        done = len(store.done())
-        ax.set_title(f"{done + 1}/{len(sample)}  {row['image_id']}   "
-                     f"[<- left | -> right | v not visible | u undo | q quit]", fontsize=10)
+        ax.set_title(title_text(len(store.done()) + 1, len(sample)), fontsize=10)
         fig.canvas.draw_idle()
 
     def on_key(event):

@@ -70,6 +70,7 @@ def make_fake_annotations(out) -> str:
     ann = m[["image_id", "source", "grade", "eye", "disc_side_heuristic", "disc_confidence"]].copy()
     ann["annotation"] = np.where(np.arange(len(ann)) % 10 == 0, "not_visible", ann["disc_side_heuristic"])
     ann["annotator"] = "smoke"
+    ann["protocol"] = "blind_v2"
     path = out / "fake_disc_annotations.csv"
     ann.to_csv(path, index=False)
     return str(path.relative_to(ROOT))

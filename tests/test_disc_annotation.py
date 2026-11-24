@@ -54,8 +54,45 @@ def test_validation_recommends_laterality_when_it_is_better():
     rows.append({"image_id": "nv", "source": "eyepacs", "grade": 0, "eye": "left",
                  "disc_side_heuristic": "left", "disc_confidence": 0.5, "annotation": "not_visible"})
     summary, by_bin, thresholds, confusion = analyse(pd.DataFrame(rows))
-    assert summary["heuristic"]["accuracy"] == pytest.approx(0.6)
+    assert summary["heuristic_unweighted_sample"]["accuracy"] == pytest.approx(0.6)
     assert summary["n_not_visible"] == 1
     rec = summary["recommendation"]
     assert rec["low_confidence"] == "laterality" and rec["hybrid_accuracy_eyepacs"] == pytest.approx(1.0)
     assert 0.05 < rec["low_confidence_threshold"] <= 0.5
+
+
+def test_weighted_accuracy_reweights_to_the_pool():
+    from src.data.disc_annotation import weighted_accuracy
+    # pool: 900 high-accuracy images in bin [0.3,0.6), 100 in [0.95,1]
+    pool = pd.DataFrame({"image_id": [f"p{i}" for i in range(1000)], "source": "eyepacs", "grade": 0,
+                         "disc_confidence": [0.4] * 900 + [0.99] * 100})
+    # sample: 10 from each bin; bin A all correct, bin B 2/10 correct
+    vis = pd.DataFrame({"image_id": [f"p{i}" for i in range(10)] + [f"p{900 + i}" for i in range(10)],
+                        "source": "eyepacs", "grade": 0,
+                        "disc_confidence": [0.4] * 10 + [0.99] * 10,
+                        "heur_ok": [True] * 10 + [True] * 2 + [False] * 8})
+    w = weighted_accuracy(vis, pool, n_boot=200)
+    assert w["accuracy_weighted"] == pytest.approx(0.9 * 1.0 + 0.1 * 0.2)   # 0.92, not the raw 0.6
+    assert w["coverage"] == pytest.approx(1.0)
+    assert w["ci95_low"] <= 0.92 <= w["ci95_high"]
+
+
+def test_blind_title_reveals_nothing():
+    from annotate_disc_side import title_text
+    t = title_text(3, 240)
+    assert t.startswith("3/240")
+    for leak in ("left_", "_left", "_right", "ap_", "eyepacs", "aptos", "heur", "conf"):
+        assert leak not in t
+
+
+def test_sample_excludes_previous_session():
+    pool = _pool()
+    excl = set(pool["image_id"][:300])
+    s = stratified_sample(pool, 100, 43, exclude_ids=excl)
+    assert not set(s["image_id"]) & excl
+
+
+def test_store_records_blind_protocol(tmp_path):
+    st = AnnotationStore(tmp_path / "a.csv", "me")
+    st.add(_pool(3).iloc[0], "right")
+    assert (pd.read_csv(tmp_path / "a.csv")["protocol"] == "blind_v2").all()
