@@ -37,7 +37,7 @@ from omegaconf import OmegaConf  # noqa: E402
 
 import _bootstrap  # noqa: E402
 from src.training.engine import git_commit, run_training, validate_cfg  # noqa: E402
-from src.training.protocol import MODELS, PROPOSED, active_space, baseline_overrides  # noqa: E402
+from src.training.protocol import MODELS, PROPOSED, active_space, baseline_overrides, bo_dir  # noqa: E402
 
 
 def load_space(path: Path) -> dict:
@@ -60,6 +60,11 @@ def suggest(trial: optuna.Trial, space: dict) -> dict:
 def make_base(model: str, prior_mode: str = "same", overrides=()):
     """Config of the search for one architecture (flags as run_baselines.py, bo.* resolution)."""
     flags = [] if model == PROPOSED else baseline_overrides(model, prior_mode)
+    clash = [o for o in overrides if o.split("=", 1)[0].lstrip("+") in
+             ("data.image_size", "train.batch_size", "paths.norm_stats")]
+    if clash:
+        raise SystemExit(f"{clash}: the search uses bo.image_size / bo.batch_size / bo.norm_stats; "
+                         f"override those instead")
     base = validate_cfg(_bootstrap.compose([f"model={model}", *flags, *overrides]))
     if base.get("hparams_file"):
         raise SystemExit("hparams_file is not allowed in the Bayesian search")
@@ -67,6 +72,10 @@ def make_base(model: str, prior_mode: str = "same", overrides=()):
     base.data.image_size = list(base.bo.image_size)
     base.train.batch_size = int(base.bo.batch_size)
     base.paths.norm_stats = str(base.bo.norm_stats)
+    dataset = str(base.get("dataset_name", "eyepacs"))
+    if dataset != "eyepacs":  # never resume / overwrite the EyePACS study
+        base.optuna.out_dir = bo_dir(str(base.model.name), str(base.paths.results_dir), dataset)
+        base.optuna.study_name = f"{dataset}_bo_{base.model.name}"
     return validate_cfg(base)
 
 

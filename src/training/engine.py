@@ -1,5 +1,11 @@
 """Training / evaluation engine shared by train.py, evaluate.py and the BO script.
 
+Gradient accumulation: the loss of each micro-batch is divided by the number of
+micro-batches in its accumulation group (the last group of an epoch may be
+shorter), so every optimizer step averages its micro-batch losses; micro-batches
+are weighted equally (a short last micro-batch weighs as a full one). BatchNorm
+statistics use the PHYSICAL batch (train.batch_size), which depends on the GPU.
+
 Protocol (config ``train``): AdamW, cosine annealing (T_max = epochs), early
 stopping on ``train.monitor`` (validation CE) with patience 10, AMP on CUDA,
 gradient clipping 1.0, optional gradient accumulation, deterministic seeding.
@@ -203,7 +209,8 @@ def train_one_epoch(model, loader, loss_fn, optimizer, scaler, device, cfg) -> d
         with _autocast(device, cfg.train.amp):
             logits, maps = model(x, p)
         losses = loss_fn(logits, y, maps, p)
-        scaler.scale(losses["total"] / accum).backward()
+        group = min(accum, nb - (b // accum) * accum)  # size of this accumulation group (last may be short)
+        scaler.scale(losses["total"] / group).backward()
         if (b + 1) % accum == 0 or (b + 1) == nb:
             scaler.unscale_(optimizer)
             torch.nn.utils.clip_grad_norm_(model.parameters(), float(cfg.train.grad_clip))

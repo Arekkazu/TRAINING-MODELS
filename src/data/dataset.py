@@ -94,6 +94,18 @@ class RetinaDataset(Dataset):
         }
 
 
+def _check_norm_stats_size(path, image_size) -> None:
+    """Warn when the normalisation statistics were computed at another resolution."""
+    import warnings
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            meta = json.load(f)
+    except (OSError, ValueError):
+        return
+    if "image_size" in meta and list(meta["image_size"]) != [int(v) for v in image_size]:
+        warnings.warn(f"{path} was computed at {meta['image_size']} but data.image_size={list(image_size)}")
+
+
 def build_dataset(cfg: Mapping, split: str, root: Path, train: bool | None = None,
                   df: pd.DataFrame | None = None, data_root: Path | None = None) -> RetinaDataset:
     """Build the dataset of one split from the resolved config.
@@ -104,6 +116,7 @@ def build_dataset(cfg: Mapping, split: str, root: Path, train: bool | None = Non
     if df is None:
         df = load_manifest(root / paths["manifest"], split, data.get("max_per_class"), cfg["seed"])
     mean, std = load_norm_stats(root / paths["norm_stats"])
+    _check_norm_stats_size(root / paths["norm_stats"], data["image_size"])
     is_train = (split == "train") if train is None else train
     return RetinaDataset(
         df, Path(data_root) if data_root is not None else root / paths["data_root"], data["image_size"],

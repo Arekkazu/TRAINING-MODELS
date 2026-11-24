@@ -95,7 +95,8 @@ def main():
               "train.epochs=1", "data.num_workers=0", "data.use_cache=false", f"train.device={a.device}",
               "train.batch_size=8", "train.effective_batch_size=16", "eval.batch_size=16",
               f"paths.norm_stats={norm}"]
-    bo = [*common, f"bo.image_size=[{h},{w}]", "bo.batch_size=8", f"bo.norm_stats={norm}",
+    bo = [*[c for c in common if not c.startswith(("data.image_size", "train.batch_size", "paths.norm_stats"))],
+          f"bo.image_size=[{h},{w}]", "bo.batch_size=8", f"bo.norm_stats={norm}",
           "optuna.n_trials=2", "optuna.epochs_per_trial=1", f"paths.results_dir={OUT}"]
 
     run("norm_stats", ["scripts/compute_norm_stats.py", "--out", norm, *common], failures)
@@ -109,9 +110,9 @@ def main():
     make_fake_external(out / "external")
     run("prepare external", ["scripts/prepare_external.py", "--csv", f"{OUT}/external/train.csv",
                              "--images", f"{OUT}/external/train_images",
-                             "--out", f"{OUT}/external/external_manifest.csv"], failures)
+                             "--out-dir", f"{OUT}/external"], failures)
     run("evaluate external", ["scripts/evaluate.py", "--exp-dir", f"{OUT}/A4_s42", "--external",
-                              f"{OUT}/external/external_manifest.csv"], failures)
+                              f"{OUT}/external/external_aptos_main.csv"], failures)
     run("gradcam", ["scripts/gradcam.py", "--exp-dir", f"{OUT}/A4_s42", "--n", "4"], failures)
     run("failure cases", ["scripts/failure_cases.py", "--exp-dir", f"{OUT}/A4_s42", "--n-per-row", "2"], failures)
     run("model complexity", ["scripts/model_complexity.py", "--out", f"{OUT}/complexity",
