@@ -61,6 +61,7 @@ class Plan:
     preflight_args: list = field(default_factory=list)
     batch_map: list = field(default_factory=list)      # ["csanet_medical=4", ...]: train.batch_size per model
     bo_batch_map: list = field(default_factory=list)   # ["agcnn_medical=8", ...]: bo.batch_size per model
+    check_external_images: bool = True  # smoke: the fake APTOS images are not the versioned external set
     gradcam_n: int = 40
     complexity_args: list = field(default_factory=list)
     quant_args: list = field(default_factory=list)
@@ -79,6 +80,7 @@ def smoke_plan(h: int = 128, w: int = 192) -> Plan:
                 bo_overrides=[*common, f"bo.image_size=[{h},{w}]", "bo.batch_size=8", f"bo.norm_stats={norm}",
                               "optuna.n_trials=2", "optuna.epochs_per_trial=1", f"paths.results_dir={out}"],
                 preflight_args=["--allow-no-disc-rule", "--skip-weights", "--skip-disc"],
+                check_external_images=False,
                 gradcam_n=2, complexity_args=["--models", "csanet_medical", f"data.image_size=[{h},{w}]"],
                 quant_args=["--runs", "10", "--warmup", "2", "--calib-batches", "1"], n_boot=100)
 
@@ -164,7 +166,8 @@ class Runner:
     # ------------------------------------------------------------------ tiers
     def tier1(self, aptos_csv=None, aptos_images=None):
         p = self.plan
-        pre = [*p.preflight_args, *(["--aptos-images", aptos_images] if aptos_images else [])]
+        pre = [*p.preflight_args,
+               *(["--aptos-images", aptos_images] if aptos_images and p.check_external_images else [])]
         if self.step("preflight", ["scripts/preflight.py", *pre]) != 0 and not self.dry_run:
             return
         self.bo(PROPOSED)
