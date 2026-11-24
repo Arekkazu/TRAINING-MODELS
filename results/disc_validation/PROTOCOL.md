@@ -43,3 +43,48 @@ That observation on the test set motivated the *kind* of change: rim exclusion, 
 
 The development numbers are in `dev_v1/` (same script with `--allow-unblinded`).
 `scripts/preflight.py` accepts only a `summary.json` computed from blind annotations whose rule and heuristic version match `config/config.yaml`.
+
+## Results
+
+### Development set (v1, `dev_v1/`, 221 images with a visible disc)
+
+| Heuristic | Raw accuracy (95% Wilson CI) | Weighted accuracy, `manifest` |
+|---|---|---|
+| v1 | 183/221 = 0.828 [0.773, 0.872] | — |
+| v2 | 209/221 = 0.946 [0.908, 0.969] | 0.978 [0.956, 0.995] |
+
+### Test set (blind_v2, this folder; evaluated once, after commit b3a1172)
+- 240 annotated images, 25 with the disc not visible, so 215 evaluated.
+
+| Heuristic | Raw accuracy (95% Wilson CI) | Weighted accuracy, `manifest` (bootstrap CI) | Weighted accuracy, `manifest_fused` |
+|---|---|---|---|
+| **v2** | 204/215 = **0.949** [0.911, 0.971] | **0.945** [0.907, 0.979] (coverage 0.997) | 0.947 [0.909, 0.982] |
+| v1 | 180/215 = 0.837 | 0.913 [0.873, 0.949] | 0.910 |
+
+- The rule (heuristic everywhere) gives the same figures as v2.
+- File-name laterality (EyePACS): 117/179 = 0.654.
+
+**By v1-confidence bin (the design strata), v2 correct vs v1 correct:**
+
+| v1-confidence bin | v2 correct | v1 correct |
+|---|---|---|
+| [0, 0.1) | 7/10 | 6/10 |
+| [0.1, 0.3) | 41/43 | 41/43 |
+| [0.3, 0.6) | 74/75 | 74/75 |
+| [0.6, 0.95) | 55/59 | 49/59 |
+| [0.95, 1] | **27/28** | 10/28 |
+
+**By v2-confidence bin, v2 correct:**
+
+| v2-confidence bin | v2 correct |
+|---|---|
+| [0, 0.05) | 8/14 |
+| [0.05, 0.1) | 6/6 |
+| [0.1, 0.2) | 11/16 |
+| [0.2, 0.4) | 23/23 |
+| [0.4, 0.6) | 62/62 |
+| [0.6, 1] | 94/94 |
+
+All 11 remaining errors have a v2 confidence below 0.2 (`errors_v2_conf_*.png`). They are central bright lesions or reflexes competing with the disc, or a disc close to the centre.
+
+**Post-hoc note (not acted on, per protocol):** on the test set a low-confidence fallback might help. Changing the rule now would use the test set for tuning, so the frozen rule stands. Any future change needs a new independent annotated set.
