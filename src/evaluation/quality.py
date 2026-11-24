@@ -84,7 +84,8 @@ def quality_measures(rgb: np.ndarray, ref_width: int = REF_WIDTH) -> Dict[str, f
 def quality_from_file(path) -> Dict[str, float]:
     import cv2
 
-    bgr = cv2.imread(str(path), cv2.IMREAD_COLOR)
+    # np.fromfile + imdecode: unicode-safe paths on Windows (cv2.imread is not)
+    bgr = cv2.imdecode(np.fromfile(str(path), dtype=np.uint8), cv2.IMREAD_COLOR)
     if bgr is None:
         raise FileNotFoundError(path)
     return quality_measures(cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB))
