@@ -15,6 +15,9 @@ datasets/
 *.7z
 *.rar
 
+# --- Documents ---
+docs/
+
 # --- Training outputs / experiments / logs ---
 outputs/
 experiments/
@@ -78,3 +81,10 @@ env/
 Thumbs.db
 .vscode/
 .idea/
+
+# --- Revision workflow (agents + inter-agent communication, local only) ---
+.claude/
+**/.claude/
+revision/
+**/revision/
+CLAUDE.md
