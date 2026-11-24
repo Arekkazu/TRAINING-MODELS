@@ -6,9 +6,8 @@
 # normalisation statistics; everything else in it (image cache) stays local.
 # Do NOT use "**/data/": it would also ignore the src/data/ package.
 /data/*
-!/data/manifest.csv
-!/data/norm_stats.json
-!/data/split_summary.csv
+!/data/*.csv
+!/data/*.json
 /dataset/
 /datasets/
 

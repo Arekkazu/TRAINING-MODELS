@@ -1,0 +1,9 @@
+# @package _global_
+# Main dataset: EyePACS only (author decision 2026-11-24), 708 images per grade,
+# patient-grouped 70/15/15 split, seed 42.
+dataset_name: eyepacs
+paths:
+  manifest: data/manifest.csv
+  norm_stats: data/norm_stats.json            # train split, at data.image_size (708x1024)
+bo:
+  norm_stats: data/norm_stats_512.json        # train split, at bo.image_size (512x736)

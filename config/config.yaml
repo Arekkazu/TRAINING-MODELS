@@ -5,6 +5,7 @@
 #   python scripts/train.py model.use_prior_injection=false loss.lambda_att=0
 defaults:
   - model: csanet_medical
+  - dataset: eyepacs                # eyepacs (main) | fused (sensitivity analysis)
   - _self_
 
 seed: 42
@@ -15,13 +16,15 @@ overwrite: false                    # refuse to reuse a results/<exp_id>/ that a
 
 paths:                              # relative to the repository root
   data_root: dataset/fused_dataset
-  manifest: data/manifest.csv
-  norm_stats: data/norm_stats.json
+  # manifest / norm_stats are set by the dataset group (config/dataset/*.yaml)
   cache_dir: data/cache
   results_dir: results
 
 data:
-  image_size: [512, 736]            # [H, W]; aspect ~708:1024, multiple of 32. Used everywhere.
+  image_size: [708, 1024]           # [H, W] of every final run (training, ablation, baselines,
+                                    # external set, Grad-CAM, latency, complexity). The Bayesian
+                                    # search alone runs at bo.image_size. 708 is not a multiple of
+                                    # 32: all backbones accept it (tests/test_models.py), no padding.
   num_classes: 5
   fov_crop: true                    # crop black border to the field of view before resizing
   use_cache: true                   # read data/cache/<H>x<W>/ if prepared (scripts/prepare_dataset.py)
@@ -47,6 +50,8 @@ prior:                              # anatomical prior P; sigmas as fractions of
   w_disc: 0.8
   w_vessels: 0.6
   centered_sigma_frac: 0.20         # prior_type=centered_gaussian
+  low_confidence: none              # none | centered | laterality (images with disc_confidence < threshold)
+  low_confidence_threshold: 0.1     # set from scripts/validate_disc_heuristic.py (manual annotation)
 
 loss:
   label_smoothing: 0.1
@@ -56,8 +61,9 @@ loss:
 
 train:
   epochs: 100
-  batch_size: 8
-  accumulate_grad_batches: 1
+  batch_size: 4                     # PHYSICAL batch (set by VRAM, README_LAB.md table)
+  effective_batch_size: 16          # identical for every model: accumulate = effective / physical
+  accumulate_grad_batches: null     # derived from effective_batch_size (set it only if effective is null)
   optimizer: adamw
   lr: 1.0e-4                        # pre-search default; BO: logU(1e-5, 1e-3)
   weight_decay: 1.0e-4              # pre-search default; BO: logU(1e-6, 1e-2)
@@ -76,6 +82,11 @@ eval:
   splits: [val, test]
   batch_size: 16
   checkpoint: null                  # default: ${paths.results_dir}/${exp_id}/best.ckpt
+
+bo:                                 # Bayesian search only (author decision): lower resolution
+  image_size: [512, 736]            # [H, W]
+  batch_size: 8                     # physical batch during the search (same effective batch 16)
+  # norm_stats: set by the dataset group (train split at bo.image_size)
 
 optuna:
   n_trials: 50

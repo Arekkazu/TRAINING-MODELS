@@ -1,0 +1,9 @@
+# @package _global_
+# Sensitivity analysis: EyePACS + APTOS pool (APTOS only in grades 1-2).
+# Use with exp_id prefix fused_ (run_ablation.py / run_baselines.py --dataset fused).
+dataset_name: fused
+paths:
+  manifest: data/manifest_fused.csv
+  norm_stats: data/norm_stats_fused.json      # train split, at data.image_size (708x1024)
+bo:
+  norm_stats: data/norm_stats_fused_512.json  # train split, at bo.image_size (512x736)

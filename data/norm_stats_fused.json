@@ -1,0 +1,20 @@
+{
+  "mean": [
+    0.412572,
+    0.284241,
+    0.19477
+  ],
+  "std": [
+    0.273818,
+    0.198507,
+    0.162574
+  ],
+  "split": "train",
+  "n_images": 2478,
+  "image_size": [
+    708,
+    1024
+  ],
+  "fov_crop": true,
+  "manifest": "data/manifest_fused.csv"
+}

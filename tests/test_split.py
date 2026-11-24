@@ -1,4 +1,5 @@
-"""Integrity of the versioned split manifest (data/manifest.csv)."""
+"""Integrity of the versioned split manifests: data/manifest.csv (main, EyePACS only)
+and data/manifest_fused.csv (EyePACS + APTOS, sensitivity analysis)."""
 from pathlib import Path
 
 import numpy as np
@@ -6,13 +7,24 @@ import pandas as pd
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-MANIFEST = ROOT / "data" / "manifest.csv"
-needs_manifest = pytest.mark.skipif(not MANIFEST.exists(), reason="data/manifest.csv not generated")
+MANIFESTS = {"eyepacs": ROOT / "data" / "manifest.csv", "fused": ROOT / "data" / "manifest_fused.csv"}
+needs_manifest = pytest.mark.skipif(not all(p.exists() for p in MANIFESTS.values()),
+                                    reason="manifests not generated")
 
 
-@pytest.fixture(scope="module")
-def df():
-    return pd.read_csv(MANIFEST, dtype={"image_id": str, "patient_id": str})
+@pytest.fixture(scope="module", params=list(MANIFESTS))
+def df(request):
+    d = pd.read_csv(MANIFESTS[request.param], dtype={"image_id": str, "patient_id": str})
+    d.attrs["name"] = request.param
+    return d
+
+
+@needs_manifest
+def test_main_manifest_is_eyepacs_only():
+    d = pd.read_csv(MANIFESTS["eyepacs"])
+    assert set(d["source"]) == {"eyepacs"}
+    f = pd.read_csv(MANIFESTS["fused"])
+    assert set(f["source"]) == {"eyepacs", "aptos"}
 
 
 @needs_manifest
