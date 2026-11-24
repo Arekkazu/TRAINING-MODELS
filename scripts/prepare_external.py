@@ -17,11 +17,15 @@ trained on (audit v2, N1):
 
 In both, exact duplicates inside APTOS 2019 (same sha1) keep the first copy when
 the grades agree and drop all copies when they disagree.
-Outputs per variant: data/external_aptos_<variant>.csv (columns as the training
+Outputs per variant, by default in data/local/ (NOT versioned, so a lab machine
+never modifies tracked files; final audit R3): external_aptos_<variant>.csv
+(columns as the training
 manifests, split = ``external``, source = ``aptos2019``), ``..._excluded.csv``
 (id_code, diagnosis, reason, duplicate_of) and a ``.json`` sidecar with counts per
-grade and the image root RELATIVE to the repository when possible
-(override with ``scripts/evaluate.py --external-root``).
+grade and the image root of THIS machine (override with
+``scripts/evaluate.py --external-root``). The versioned data/external_aptos_*.csv
+are the reference built on the development PC; the new manifest is compared with
+it (same image ids and grades expected) and the differences are printed.
 """
 from __future__ import annotations
 
@@ -123,7 +127,8 @@ def main(argv=None):
     ap.add_argument("--variants", nargs="+", default=list(VARIANTS), choices=list(VARIANTS))
     ap.add_argument("--train-manifest", nargs="*", default=None,
                     help="override the training manifest of each variant (same order as --variants)")
-    ap.add_argument("--out-dir", default="data")
+    ap.add_argument("--out-dir", default="data/local")
+    ap.add_argument("--reference-dir", default="data", help="versioned reference manifests to compare with")
     ap.add_argument("--ext", default=".png")
     a = ap.parse_args(argv)
     root = _bootstrap.ROOT
@@ -148,6 +153,14 @@ def main(argv=None):
                 "excluded": {k: int(v) for k, v in exc["reason"].value_counts().items()} if len(exc) else {}}
         out.with_suffix(".json").write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
         print(json.dumps(meta, indent=2))
+        ref = rp(a.reference_dir) / f"external_aptos_{variant}.csv"
+        if ref.exists() and ref.resolve() != out.resolve():
+            r = pd.read_csv(ref, dtype={"image_id": str})
+            same_ids = set(r["image_id"]) == set(df["image_id"])
+            same_grades = same_ids and (r.set_index("image_id")["grade"].sort_index()
+                                        .equals(df.set_index("image_id")["grade"].sort_index()))
+            print(f"[reference] {ref.name}: same images {same_ids}, same grades {same_grades} "
+                  f"(reference {len(r)}, new {len(df)})")
         missing = set(range(5)) - set(meta["grades"])
         if missing:
             print(f"WARNING: variant {variant} has no images of grade(s) {sorted(missing)}")

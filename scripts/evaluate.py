@@ -54,7 +54,8 @@ def main(argv=None):
     if args.external:
         if args.external == "auto":
             variant = "fused" if cfg.get("dataset_name", "eyepacs") == "fused" else "main"
-            args.external = f"data/external_aptos_{variant}.csv"
+            local = f"data/local/external_aptos_{variant}.csv"  # built on this machine (not versioned)
+            args.external = local if _abs(local).exists() else f"data/external_aptos_{variant}.csv"
         manifest = _abs(args.external)
         root = args.external_root
         if root is None:
