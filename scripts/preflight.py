@@ -4,6 +4,8 @@
     python scripts/preflight.py [--allow-no-disc-rule]
 
 Fails (exit 1) with a clear message unless:
+  * every image of the manifests (and of the external set, with --aptos-images) is
+    on this machine (scripts/check_dataset.py; --skip-dataset for smoke tests);
   * the ImageNet weights of every backbone are in $TORCH_HOME;
   * the BLIND disc-side annotation was validated: results/disc_validation/summary.json
     exists and was computed from protocol blind_v2 annotations;
@@ -35,9 +37,18 @@ def main(argv=None):
     ap.add_argument("--validation", default="results/disc_validation/summary.json")
     ap.add_argument("--skip-weights", action="store_true", help="smoke tests only (pretrained=false)")
     ap.add_argument("--skip-disc", action="store_true", help="smoke tests only")
+    ap.add_argument("--skip-dataset", action="store_true", help="smoke tests only")
+    ap.add_argument("--aptos-images", default=None)
     a = ap.parse_args(argv)
     root = _bootstrap.ROOT
     errors = []
+    if not a.skip_dataset:
+        from check_dataset import main as check_dataset
+        try:
+            check_dataset(["--aptos-images", a.aptos_images] if a.aptos_images else [])
+        except SystemExit as e:
+            if e.code:
+                errors.append("dataset images missing (see the check_dataset output above)")
     missing = [] if a.skip_weights else [n for n in BACKBONES if not weights_file(n).exists()]
     if missing:
         errors.append(f"ImageNet weights missing for {missing}: run 'python scripts/fetch_weights.py'")

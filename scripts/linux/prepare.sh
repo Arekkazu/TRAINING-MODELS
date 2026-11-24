@@ -5,7 +5,9 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 source .venv/bin/activate
 mkdir -p results
-python scripts/fetch_weights.py --check
+python scripts/fetch_weights.py          # downloads the missing ImageNet weights (needs internet)
+python scripts/fetch_weights.py --check  # fails if anything is still missing
+python scripts/check_dataset.py          # every manifest image present? (prints what to copy)
 python -m pytest tests -q
 python scripts/prepare_dataset.py --workers 8                              # 708x1024 (final runs)
 python scripts/prepare_dataset.py --workers 8 "data.image_size=[512,736]"  # Bayesian search
