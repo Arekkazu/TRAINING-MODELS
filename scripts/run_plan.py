@@ -81,7 +81,7 @@ def smoke_plan(h: int = 128, w: int = 192) -> Plan:
                               "optuna.n_trials=2", "optuna.epochs_per_trial=1", f"paths.results_dir={out}"],
                 preflight_args=["--allow-no-disc-rule", "--skip-weights", "--skip-disc"],
                 check_external_images=False,
-                gradcam_n=2, complexity_args=["--models", "csanet_medical", f"data.image_size=[{h},{w}]"],
+                gradcam_n=2, complexity_args=[f"data.image_size=[{h},{w}]", "--models", "csanet_medical"],
                 quant_args=["--runs", "10", "--warmup", "2", "--calib-batches", "1"], n_boot=100)
 
 
