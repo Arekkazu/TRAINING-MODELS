@@ -1,4 +1,4 @@
-# Versions used for the revision (Python 3.14, CUDA 12.8 wheels on Windows/Linux).
+# Versions used for the revision. Requires Python >= 3.12 (tested on 3.14; CUDA 12.8 wheels).
 # torch/torchvision: install from https://download.pytorch.org/whl/cu128
 torch==2.11.0
 torchvision==0.26.0

@@ -26,7 +26,9 @@ tests/                      pytest suite
 ```bash
 python split_dataset.py                      # data/manifest.csv (+ data/split_summary.csv)
 python scripts/prepare_dataset.py            # optional FOV-crop/resize cache
-python scripts/compute_norm_stats.py         # data/norm_stats.json (train split only)
+python scripts/fetch_weights.py              # ImageNet weights into $TORCH_HOME (once; --check offline)
+python scripts/compute_norm_stats.py --out results/norm_stats_check.json --compare data/norm_stats.json
+                                             # data/norm_stats.json (train only) is versioned, never overwritten
 python optimize_hyperparams.py               # results/bo_CSANetMedical/best_params.yaml
 python scripts/train.py hparams_file=results/bo_CSANetMedical/best_params.yaml exp_id=A4_s42
 python scripts/run_ablation.py --seeds 42 43 44 -- hparams_file=results/bo_CSANetMedical/best_params.yaml
@@ -38,6 +40,12 @@ python scripts/model_complexity.py
 python scripts/analyze_results.py --help     # tables from saved predictions
 python -m pytest tests && python scripts/smoke_test.py
 ```
+
+Config precedence: `config/config.yaml` < `hparams_file` (best_params.yaml) < explicit
+command-line overrides; each runner run is verified against its `config_resolved.yaml`.
+Models without attention modules (EfficientNetB3Plain, DRFNetBaseline) switch the
+alignment loss and prior injection off automatically (with a warning).
+Running on the lab PC: see README_LAB.md.
 
 Mechanisms are separable from the command line: `model.use_attention`,
 `model.use_prior_injection`, `loss.use_alignment_loss`, `loss.lambda_att`,

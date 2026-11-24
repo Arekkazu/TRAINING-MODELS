@@ -1,0 +1,16 @@
+# Alternative to scripts/linux/setup_env.sh when the system Python is < 3.12:
+#   conda env create -f environment.yml && conda activate dr-revision
+# (or with uv:  uv venv --python 3.12 .venv && source .venv/bin/activate &&
+#   uv pip install torch==2.11.0 torchvision==0.26.0 --index-url https://download.pytorch.org/whl/cu128 &&
+#   uv pip install -r requirements.txt)
+name: dr-revision
+channels:
+  - conda-forge
+dependencies:
+  - python=3.12
+  - pip
+  - pip:
+      - --extra-index-url https://download.pytorch.org/whl/cu128
+      - torch==2.11.0
+      - torchvision==0.26.0
+      - -r requirements.txt

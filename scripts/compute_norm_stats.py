@@ -6,6 +6,10 @@ Images are FOV-cropped and resized to data.image_size exactly as in training
 
     python scripts/compute_norm_stats.py [hydra overrides, e.g. data.image_size=[512,736]]
     python scripts/compute_norm_stats.py --out results/smoke/norm_stats.json data.max_per_class=10
+    python scripts/compute_norm_stats.py --out results/norm_stats_check.json --compare data/norm_stats.json
+
+An existing output file is never overwritten without --force (the default
+output data/norm_stats.json is versioned).
 """
 import argparse
 import json
@@ -48,10 +52,23 @@ def compute(cfg, out_path: Path) -> dict:
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=None, help="default: paths.norm_stats")
+    ap.add_argument("--force", action="store_true", help="overwrite an existing output file")
+    ap.add_argument("--compare", default=None,
+                    help="after computing, compare with this JSON (e.g. the versioned data/norm_stats.json)")
     args, overrides = ap.parse_known_args()
     cfg = _bootstrap.compose(overrides)
     out = Path(args.out) if args.out else _bootstrap.ROOT / cfg.paths.norm_stats
-    compute(cfg, out if out.is_absolute() else _bootstrap.ROOT / out)
+    out = out if out.is_absolute() else _bootstrap.ROOT / out
+    if out.exists() and not args.force:
+        raise SystemExit(f"{out} exists (it is versioned for data/norm_stats.json). Use --out <other file> "
+                         f"to recompute and --compare to check it, or --force to overwrite.")
+    res = compute(cfg, out)
+    if args.compare:
+        ref = json.loads(Path(args.compare).read_text(encoding="utf-8"))
+        diff = max(abs(a - b) for k in ("mean", "std") for a, b in zip(res[k], ref[k]))
+        print(f"max |difference| vs {args.compare}: {diff:.2e}")
+        if diff > 1e-4:
+            raise SystemExit("normalisation statistics differ from the reference by more than 1e-4")
 
 
 if __name__ == "__main__":
