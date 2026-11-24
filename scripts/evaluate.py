@@ -3,14 +3,17 @@
 
     python scripts/evaluate.py --exp-dir results/A4_s42 [--splits val test]
                                [--checkpoint path/to/best.ckpt]
-    python scripts/evaluate.py --exp-dir results/A4_s42 --external data/external_aptos_manifest.csv
+    python scripts/evaluate.py --exp-dir results/A4_s42 --external auto
                                [--external-root /data/aptos2019/train_images] [--external-name external]
 
 Uses the experiment's own config_resolved.yaml (same image size, prior settings,
 model and train-split normalisation). ``--external`` writes
 ``predictions_<external-name>.csv`` (default ``predictions_external.csv``) with
-the same schema and ``split=external``; the image root defaults to the
-``images_root`` of the manifest's JSON sidecar (scripts/prepare_external.py).
+the same schema and ``split=external``. ``--external auto`` picks the external
+manifest that matches the experiment's training data (dataset_name eyepacs ->
+data/external_aptos_main.csv, fused -> data/external_aptos_fused.csv). The image
+root defaults to the ``images_root`` of the manifest's JSON sidecar (relative to
+the repository) and can be overridden with --external-root.
 Without --external, predictions_{val,test}.csv are (re)written.
 """
 import argparse
@@ -49,6 +52,9 @@ def main(argv=None):
     model, loss_fn = build_everything(cfg, device)
     load_checkpoint(model, _abs(args.checkpoint) if args.checkpoint else exp / "best.ckpt", device)
     if args.external:
+        if args.external == "auto":
+            variant = "fused" if cfg.get("dataset_name", "eyepacs") == "fused" else "main"
+            args.external = f"data/external_aptos_{variant}.csv"
         manifest = _abs(args.external)
         root = args.external_root
         if root is None:
