@@ -31,8 +31,9 @@ def load_manifest(path: str | Path, split: str | None = None,
             raise ValueError(split)
         df = df[df["split"] == split]
     if max_per_class:
-        df = (df.groupby("grade", group_keys=False)
-                .apply(lambda g: g.sample(n=min(len(g), max_per_class), random_state=seed)))
+        parts = [g.sample(n=min(len(g), int(max_per_class)), random_state=seed)
+                 for _, g in df.groupby(["split", "grade"], sort=True)]
+        df = pd.concat(parts)
     return df.sort_values(["grade", "image_id"]).reset_index(drop=True)
 
 
