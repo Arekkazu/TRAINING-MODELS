@@ -1,246 +1,290 @@
-# src/evaluation/metrics.py
+"""Classification metrics with explicit, formal definitions.
 
-import torch
-import torch.nn.functional as F
+All functions operate on plain NumPy arrays (no torch dependency) so that the
+statistical analysis can run from saved ``predictions_*.csv`` files alone.
+
+Notation (K classes, labels 0..K-1, n images):
+    C[i, j]  = number of images with true grade i predicted as grade j
+               (rows = reference, columns = prediction; counts, not rates).
+    n_i      = sum_j C[i, j]     (reference count of class i)
+    TP_k     = C[k, k]
+    FN_k     = n_k - TP_k
+    FP_k     = sum_i C[i, k] - TP_k
+    TN_k     = n - TP_k - FN_k - FP_k
+
+    accuracy          = sum_k TP_k / n
+    sensitivity_k     = TP_k / (TP_k + FN_k)        (recall, one-vs-rest)
+    specificity_k     = TN_k / (TN_k + FP_k)
+    precision_k       = TP_k / (TP_k + FP_k)        (PPV at test prevalence)
+    F1_k              = 2 TP_k / (2 TP_k + FP_k + FN_k)
+    macro-X           = (1/K) sum_k X_k             (unweighted mean)
+    AUC_k (OvR)       = P(s_k(pos) > s_k(neg)) + 0.5 P(tie), Mann-Whitney
+                        estimate with s_k = prob_k, positives = class k
+    macro-AUC (OvR)   = (1/K) sum_k AUC_k
+    QWK               = 1 - sum w_ij O_ij / sum w_ij E_ij,
+                        w_ij = (i-j)^2/(K-1)^2, O = C/n,
+                        E = outer(row marginals, column marginals)/n^2
+    Referable DR      = binary task grade >= 2 vs grade <= 1;
+                        score = prob_2 + prob_3 + prob_4,
+                        decision = (argmax prediction >= 2).
+
+Identity used as a sanity check: when every class has the same reference
+count (balanced test set), accuracy = macro-sensitivity and
+macro-specificity = 1 - (1 - accuracy)/(K - 1).
+"""
+
+from __future__ import annotations
+
+from typing import Dict, Optional
+
 import numpy as np
-from sklearn.metrics import accuracy_score, f1_score, roc_auc_score, confusion_matrix
-import warnings
-warnings.filterwarnings("ignore", category=RuntimeWarning)
+from scipy.stats import rankdata
+
+NUM_CLASSES = 5
+REFERABLE_MIN_GRADE = 2
+
+
+# ---------------------------------------------------------------------------
+# Core multiclass metrics
+# ---------------------------------------------------------------------------
+def confusion_matrix_counts(y_true, y_pred, num_classes: int = NUM_CLASSES) -> np.ndarray:
+    """K x K confusion matrix of counts (rows = reference, cols = prediction)."""
+    y_true = np.asarray(y_true, dtype=int)
+    y_pred = np.asarray(y_pred, dtype=int)
+    if y_true.shape != y_pred.shape:
+        raise ValueError("y_true and y_pred must have the same shape")
+    if y_true.size and (y_true.min() < 0 or y_true.max() >= num_classes
+                        or y_pred.min() < 0 or y_pred.max() >= num_classes):
+        raise ValueError("labels outside 0..num_classes-1")
+    idx = y_true * num_classes + y_pred
+    return np.bincount(idx, minlength=num_classes * num_classes).reshape(num_classes, num_classes)
+
+
+def _safe_div(num, den):
+    num = np.asarray(num, dtype=float)
+    den = np.asarray(den, dtype=float)
+    out = np.full(np.broadcast(num, den).shape, np.nan)
+    np.divide(num, den, out=out, where=den > 0)
+    return out
+
+
+def one_vs_rest_counts(cm: np.ndarray) -> Dict[str, np.ndarray]:
+    """TP, FN, FP, TN per class from a confusion matrix of counts."""
+    cm = np.asarray(cm)
+    tp = np.diag(cm).astype(int)
+    fn = cm.sum(axis=1) - tp
+    fp = cm.sum(axis=0) - tp
+    tn = cm.sum() - tp - fn - fp
+    return {"tp": tp, "fn": fn, "fp": fp, "tn": tn}
+
+
+def accuracy_from_cm(cm) -> float:
+    cm = np.asarray(cm)
+    n = cm.sum()
+    return float(np.trace(cm) / n) if n > 0 else float("nan")
+
+
+def per_class_from_cm(cm) -> Dict[str, np.ndarray]:
+    """Per-class sensitivity, specificity, precision and F1 (one-vs-rest).
+
+    Undefined ratios (zero denominator) are NaN, except F1 which is 0 when the
+    class is present in the reference but never predicted (TP=0)."""
+    c = one_vs_rest_counts(cm)
+    tp, fn, fp, tn = c["tp"], c["fn"], c["fp"], c["tn"]
+    sens = _safe_div(tp, tp + fn)
+    spec = _safe_div(tn, tn + fp)
+    prec = _safe_div(tp, tp + fp)
+    f1 = _safe_div(2 * tp, 2 * tp + fp + fn)
+    f1 = np.where(np.isnan(f1) & ((tp + fn) > 0), 0.0, f1)
+    return {"sensitivity": sens, "specificity": spec, "precision": prec, "f1": f1, **c}
+
+
+def quadratic_weighted_kappa_from_cm(cm) -> float:
+    """Cohen's kappa with quadratic weights w_ij = (i-j)^2/(K-1)^2."""
+    cm = np.asarray(cm, dtype=float)
+    k = cm.shape[0]
+    n = cm.sum()
+    if n == 0:
+        return float("nan")
+    i, j = np.indices((k, k))
+    w = (i - j) ** 2 / (k - 1) ** 2
+    expected = np.outer(cm.sum(axis=1), cm.sum(axis=0)) / n
+    den = (w * expected).sum()
+    if den == 0:
+        return float("nan")
+    return float(1.0 - (w * cm).sum() / den)
+
+
+def quadratic_weighted_kappa(y_true, y_pred, num_classes: int = NUM_CLASSES) -> float:
+    return quadratic_weighted_kappa_from_cm(confusion_matrix_counts(y_true, y_pred, num_classes))
+
+
+def binary_auc(y_bin, score) -> float:
+    """Mann-Whitney AUC with mid-rank handling of ties.
+
+    AUC = (R_pos - m(m+1)/2) / (m n), R_pos = sum of mid-ranks of positives."""
+    y_bin = np.asarray(y_bin).astype(bool)
+    score = np.asarray(score, dtype=float)
+    m = int(y_bin.sum())
+    n = int((~y_bin).sum())
+    if m == 0 or n == 0:
+        return float("nan")
+    r = rankdata(score)
+    return float((r[y_bin].sum() - m * (m + 1) / 2.0) / (m * n))
+
+
+def auc_ovr_per_class(y_true, proba, num_classes: int = NUM_CLASSES) -> np.ndarray:
+    y_true = np.asarray(y_true, dtype=int)
+    proba = np.asarray(proba, dtype=float)
+    return np.array([binary_auc(y_true == k, proba[:, k]) for k in range(num_classes)])
+
+
+def auc_ovr_macro(y_true, proba, num_classes: int = NUM_CLASSES) -> float:
+    return float(np.nanmean(auc_ovr_per_class(y_true, proba, num_classes)))
+
+
+# ---------------------------------------------------------------------------
+# Binary (referable DR) metrics
+# ---------------------------------------------------------------------------
+def referable_labels(grades, min_grade: int = REFERABLE_MIN_GRADE) -> np.ndarray:
+    return (np.asarray(grades, dtype=int) >= min_grade).astype(int)
+
+
+def referable_score(proba, min_grade: int = REFERABLE_MIN_GRADE) -> np.ndarray:
+    return np.asarray(proba, dtype=float)[:, min_grade:].sum(axis=1)
+
+
+def binary_counts(y_bin, pred_bin) -> Dict[str, int]:
+    y = np.asarray(y_bin).astype(bool)
+    p = np.asarray(pred_bin).astype(bool)
+    return {"tp": int((y & p).sum()), "fn": int((y & ~p).sum()),
+            "fp": int((~y & p).sum()), "tn": int((~y & ~p).sum())}
+
+
+def binary_metrics(y_bin, pred_bin, score=None) -> Dict[str, float]:
+    c = binary_counts(y_bin, pred_bin)
+    tp, fn, fp, tn = c["tp"], c["fn"], c["fp"], c["tn"]
+    out = {
+        "sensitivity": float(_safe_div(tp, tp + fn)),
+        "specificity": float(_safe_div(tn, tn + fp)),
+        "ppv": float(_safe_div(tp, tp + fp)),
+        "npv": float(_safe_div(tn, tn + fn)),
+        "prevalence": float(_safe_div(tp + fn, tp + fn + fp + tn)),
+        **{k: float(v) for k, v in c.items()},
+    }
+    if score is not None:
+        out["auc"] = binary_auc(y_bin, score)
+    return out
+
+
+# ---------------------------------------------------------------------------
+# All-in-one
+# ---------------------------------------------------------------------------
+def compute_all_metrics(y_true, y_pred, proba: Optional[np.ndarray] = None,
+                        num_classes: int = NUM_CLASSES) -> Dict[str, float]:
+    """Flat dict of every point metric used in the tables.
+
+    Keys: accuracy, macro_sensitivity, macro_specificity, macro_precision,
+    macro_f1, qwk, auc_macro, sens_k/spec_k/prec_k/f1_k/auc_k for each class,
+    ref_sensitivity, ref_specificity, ref_ppv, ref_npv, ref_auc, n."""
+    y_true = np.asarray(y_true, dtype=int)
+    y_pred = np.asarray(y_pred, dtype=int)
+    cm = confusion_matrix_counts(y_true, y_pred, num_classes)
+    pc = per_class_from_cm(cm)
+    out: Dict[str, float] = {
+        "n": float(len(y_true)),
+        "accuracy": accuracy_from_cm(cm),
+        "macro_sensitivity": float(np.nanmean(pc["sensitivity"])),
+        "macro_specificity": float(np.nanmean(pc["specificity"])),
+        "macro_precision": float(np.nanmean(pc["precision"])),
+        "macro_f1": float(np.nanmean(pc["f1"])),
+        "qwk": quadratic_weighted_kappa_from_cm(cm),
+    }
+    for k in range(num_classes):
+        out[f"sens_{k}"] = float(pc["sensitivity"][k])
+        out[f"spec_{k}"] = float(pc["specificity"][k])
+        out[f"prec_{k}"] = float(pc["precision"][k])
+        out[f"f1_{k}"] = float(pc["f1"][k])
+    yr = referable_labels(y_true)
+    pr = (y_pred >= REFERABLE_MIN_GRADE).astype(int)
+    rb = binary_metrics(yr, pr, referable_score(proba) if proba is not None else None)
+    for key in ("sensitivity", "specificity", "ppv", "npv"):
+        out[f"ref_{key}"] = rb[key]
+    if proba is not None:
+        aucs = auc_ovr_per_class(y_true, proba, num_classes)
+        for k in range(num_classes):
+            out[f"auc_{k}"] = float(aucs[k])
+        out["auc_macro"] = float(np.nanmean(aucs))
+        out["ref_auc"] = rb["auc"]
+    return out
+
+
+def is_balanced(y_true, num_classes: int = NUM_CLASSES) -> bool:
+    counts = np.bincount(np.asarray(y_true, dtype=int), minlength=num_classes)
+    return bool(counts.min() == counts.max() and counts.min() > 0)
+
+
+# ---------------------------------------------------------------------------
+# Legacy API (kept for scripts/evaluate_model.py, run_ablation_study.py and
+# training code). torch is imported lazily so the statistics do not need it.
+# ---------------------------------------------------------------------------
+def _to_numpy(x):
+    if hasattr(x, "detach"):
+        return x.detach().cpu().numpy()
+    return np.asarray(x)
+
 
 def calculate_accuracy(y_true, y_pred):
-    """Calcula la accuracy global."""
-    if isinstance(y_true, torch.Tensor):
-        y_true = y_true.cpu().numpy()
-    if isinstance(y_pred, torch.Tensor):
-        y_pred = y_pred.cpu().numpy()
-    return accuracy_score(y_true, y_pred)
+    return accuracy_from_cm(confusion_matrix_counts(_to_numpy(y_true), _to_numpy(y_pred)))
 
-def calculate_f1_score(y_true, y_pred, average='macro'):
-    """Calcula el F1-score."""
-    if isinstance(y_true, torch.Tensor):
-        y_true = y_true.cpu().numpy()
-    if isinstance(y_pred, torch.Tensor):
-        y_pred = y_pred.cpu().numpy()
-    return f1_score(y_true, y_pred, average=average)
 
-def calculate_auc_roc(y_true, y_pred_proba, num_classes):
-    """Calcula AUC-ROC macro."""
-    if isinstance(y_true, torch.Tensor):
-        y_true = y_true.cpu().numpy()
-    if isinstance(y_pred_proba, torch.Tensor):
-        y_pred_proba = y_pred_proba.cpu().numpy()
+def calculate_f1_score(y_true, y_pred, average="macro"):
+    from sklearn.metrics import f1_score
+    return f1_score(_to_numpy(y_true), _to_numpy(y_pred), average=average, zero_division=0)
 
-    # Si num_classes > 2, usar One-vs-Rest (ovr)
+
+def calculate_auc_roc(y_true, y_pred_proba, num_classes=NUM_CLASSES):
+    y_true = _to_numpy(y_true)
+    proba = _to_numpy(y_pred_proba)
     if num_classes > 2:
-        # Asegurar formato one-hot para y_true si es necesario
-        if y_true.ndim == 1 or y_true.shape[1] != num_classes:
-            # Convertir etiquetas enteras a one-hot
-            y_true_one_hot = F.one_hot(torch.tensor(y_true), num_classes=num_classes).numpy() if isinstance(y_true, np.ndarray) else F.one_hot(torch.from_numpy(y_true), num_classes=num_classes).numpy()
-        else:
-            y_true_one_hot = y_true
+        return auc_ovr_macro(y_true, proba, num_classes)
+    return binary_auc(y_true == 1, proba[:, 1])
 
-        try:
-            auc_macro = roc_auc_score(y_true_one_hot, y_pred_proba, average='macro', multi_class='ovr')
-        except ValueError as e:
-            # Si hay una sola clase en el batch o problemas de formato
-            print(f"Error en calculate_auc_roc: {e}")
-            auc_macro = float('nan')
-    else:
-        # Caso binario (ajusta si es necesario)
-        try:
-            auc_macro = roc_auc_score(y_true, y_pred_proba[:, 1]) # Suponiendo probabilidad de clase positiva
-        except ValueError:
-            auc_macro = float('nan')
-    return auc_macro
 
 def calculate_sensitivity_class_1(y_true, y_pred):
-    """Calcula la sensibilidad para la Clase 1 (detección temprana crítica)."""
-    if isinstance(y_true, torch.Tensor):
-        y_true = y_true.cpu().numpy()
-    if isinstance(y_pred, torch.Tensor):
-        y_pred = y_pred.cpu().numpy()
+    pc = per_class_from_cm(confusion_matrix_counts(_to_numpy(y_true), _to_numpy(y_pred)))
+    return float(pc["sensitivity"][1])
 
-    cm = confusion_matrix(y_true, y_pred)
-    if cm.shape[0] <= 1 or 1 >= cm.shape[0]:
-        # Si no hay predicciones para clase 1 o verdaderos positivos, o la clase 1 no existe en la matriz
-        return float('nan')
-
-    try:
-        # Suponiendo que Clase 1 es índice 1
-        # TP / (TP + FN)
-        tp = cm[1, 1] if len(cm) > 1 else 0
-        fn = cm[1, :].sum() - tp if len(cm) > 1 else 0
-        if (tp + fn) == 0:
-            return float('nan')
-        return tp / (tp + fn)
-    except IndexError:
-        # Si la clase 1 no existe en la predicción o verdad
-        return float('nan')
 
 def dice_coefficient(pred, target, smooth=1e-5):
-    """
-    Calcula el coeficiente Dice para alineación atención-anatomía.
-    pred: [B, 1, H, W] o [B, H, W] - Mapa de atención
-    target: [B, 1, H, W] o [B, H, W] - Mapa anatómico
-    """
-    if isinstance(pred, torch.Tensor):
-        pred_flat = pred.contiguous().view(-1).float()
-    else:
-        pred_flat = torch.tensor(pred).contiguous().view(-1).float()
+    """Soft Dice between two maps (any shape, flattened)."""
+    p = _to_numpy(pred).astype(float).ravel()
+    t = _to_numpy(target).astype(float).ravel()
+    return float((2.0 * (p * t).sum() + smooth) / (p.sum() + t.sum() + smooth))
 
-    if isinstance(target, torch.Tensor):
-        target_flat = target.contiguous().view(-1).float()
-    else:
-        target_flat = torch.tensor(target).contiguous().view(-1).float()
-
-    intersection = (pred_flat * target_flat).sum()
-    union = pred_flat.sum() + target_flat.sum()
-
-    dice = (2. * intersection + smooth) / (union + smooth)
-    return dice.item()
 
 def iou_score(pred, target, smooth=1e-5):
-    """
-    Calcula IoU (Intersección sobre Unión) para alineación atención-anatomía.
-    pred: [B, 1, H, W] o [B, H, W] - Mapa de atención
-    target: [B, 1, H, W] o [B, H, W] - Mapa anatómico
-    """
-    if isinstance(pred, torch.Tensor):
-        pred_flat = pred.contiguous().view(-1).float()
-    else:
-        pred_flat = torch.tensor(pred).contiguous().view(-1).float()
+    """Soft IoU between two maps (any shape, flattened)."""
+    p = _to_numpy(pred).astype(float).ravel()
+    t = _to_numpy(target).astype(float).ravel()
+    inter = (p * t).sum()
+    return float((inter + smooth) / ((p + t - p * t).sum() + smooth))
 
-    if isinstance(target, torch.Tensor):
-        target_flat = target.contiguous().view(-1).float()
-    else:
-        target_flat = torch.tensor(target).contiguous().view(-1).float()
 
-    intersection = (pred_flat * target_flat).sum()
-    union = (pred_flat + target_flat - pred_flat * target_flat).sum()
-
-    iou = (intersection + smooth) / (union + smooth)
-    return iou.item()
-
-def calculate_attention_alignment_metrics(attention_maps, anatomical_priors):
-    """
-    Calcula métricas de alineación entre mapas de atención y mapas anatómicos.
-    attention_maps: Dict de {nombre_punto: tensor_mapa_atención}
-    anatomical_priors: Tensor [B, 1, H, W] (ya debe estar en el tamaño correcto para comparar con att_maps)
-    """
-    dice_scores = []
-    iou_scores = []
-
+def calculate_attention_alignment_metrics(attention_maps, anatomical_priors, threshold=0.5):
+    """Mean Dice/IoU between binarised channel-mean attention maps and the prior
+    resized (bilinear) to each map's resolution. Returns (mean_dice, mean_iou)."""
     if not attention_maps or anatomical_priors is None:
-        return float('nan'), float('nan')
+        return float("nan"), float("nan")
+    import torch.nn.functional as F
 
+    dices, ious = [], []
     for att_map in attention_maps.values():
-        # att_map: [B, C_att, H_att, W_att] (p. ej., [16, 96, 45, 64])
-        # anatomical_priors: [B, 1, H_prior, W_prior] (p. ej., [16, 1, 1024, 708])
-
-        # Redimensionar prior anatómico para que coincida con la resolución del mapa de atención
-        # Usamos bilinear para mantener valores en el rango [0, 1]
-        resized_prior = F.interpolate(
-            anatomical_priors, # [B, 1, H_prior, W_prior]
-            size=att_map.shape[2:], # [H_att, W_att]
-            mode='bilinear',
-            align_corners=False
-        ) # [B, 1, H_att, W_att]
-
-        # Binarizar mapas para métricas de alineación (threshold 0.5)
-        # Promediar canales de att_map si tiene más de 1 (p. ej., [B, 96, H, W] -> [B, 1, H, W])
-        # o tomar un canal específico si es [B, 1, H, W]
-        if att_map.shape[1] > 1:
-            att_map_spatial = torch.mean(att_map, dim=1, keepdim=True) # [B, 1, H, W]
-        else:
-            att_map_spatial = att_map # [B, 1, H, W]
-
-        att_binary = (att_map_spatial > 0.5).float() # [B, 1, H, W]
-        prior_binary = (resized_prior > 0.5).float() # [B, 1, H, W]
-
-        dice = dice_coefficient(att_binary, prior_binary)
-        iou = iou_score(att_binary, prior_binary)
-
-        dice_scores.append(dice)
-        iou_scores.append(iou)
-
-    # Promediar sobre todos los puntos de inserción (y potencialmente batches si se acumulan aquí)
-    mean_dice = np.mean(dice_scores) if dice_scores else float('nan')
-    mean_iou = np.mean(iou_scores) if iou_scores else float('nan')
-
-    return mean_dice, mean_iou
-
-# Tests estadísticos (implementación simplificada)
-def delong_test(y_true, y_pred_proba_1, y_pred_proba_2, num_classes):
-    """Test DeLong para comparar AUCs (simplificado)."""
-    # Implementación real requiere cálculos complejos de U-statistics
-    # Usamos una aproximación basada en la diferencia de AUCs y su varianza
-    auc1 = calculate_auc_roc(y_true, y_pred_proba_1, num_classes)
-    auc2 = calculate_auc_roc(y_true, y_pred_proba_2, num_classes)
-
-    if np.isnan(auc1) or np.isnan(auc2):
-        return float('nan'), float('nan')
-
-    # Aproximación simple: calcular la diferencia y una p-valor asintótico
-    diff_auc = auc1 - auc2
-    print(f"Test DeLong simplificado: Diferencia AUC = {diff_auc:.4f}")
-    return diff_auc, float('nan') # p_valor aproximado no implementado aquí
-
-def mcnemar_test(y_true, y_pred_1, y_pred_2):
-    """Test McNemar para comparar clasificaciones binarias (simplificado para multiclase)."""
-    # Para multiclase, McNemar se aplica a pares de clases o se binariza
-    # Simplificamos: comparamos exactitud de predicciones
-    if isinstance(y_true, torch.Tensor):
-        y_true = y_true.cpu().numpy()
-    if isinstance(y_pred_1, torch.Tensor):
-        y_pred_1 = y_pred_1.cpu().numpy()
-    if isinstance(y_pred_2, torch.Tensor):
-        y_pred_2 = y_pred_2.cpu().numpy()
-
-    correct_1 = (y_true == y_pred_1).astype(int)
-    correct_2 = (y_true == y_pred_2).astype(int)
-
-    # Tabla de contingencia simplificada: ambos correctos, ambos incorrectos, etc.
-    # b = uno correcto, otro incorrecto (1->0) -> pred_1 correcta, pred_2 incorrecta
-    # c = uno correcto, otro incorrecto (0->1) -> pred_1 incorrecta, pred_2 correcta
-    b = (correct_1 * (1 - correct_2)).sum() # pred_1 correcta, pred_2 incorrecta
-    c = ((1 - correct_1) * correct_2).sum() # pred_1 incorrecta, pred_2 correcta
-
-    if (b + c) == 0:
-        print("Test McNemar: No hay diferencias entre modelos en este batch.")
-        return float('nan'), 1.0 # p_valor = 1.0 si no hay diferencias
-
-    chi2 = (abs(b - c) - 1)**2 / (b + c)
-    p_value = 1 - torch.distributions.chi2.Chi2(df=1).cdf(torch.tensor(chi2)).item() # Aproximación con PyTorch
-
-    return chi2, p_value
-
-def bootstrap_confidence_interval(metric_func, y_true, y_pred_or_proba, n_bootstrap=1000, alpha=0.05):
-    """
-    Calcula intervalos de confianza bootstrap para una métrica.
-    metric_func: función que toma (y_true, y_pred_or_proba) y devuelve un valor escalar
-    """
-    metrics = []
-    n_samples = len(y_true) if isinstance(y_true, np.ndarray) else y_true.shape[0]
-
-    for _ in range(n_bootstrap):
-        # Muestreo con reemplazo
-        indices = np.random.choice(n_samples, size=n_samples, replace=True)
-        y_true_boot = y_true[indices] if isinstance(y_true, np.ndarray) else y_true[indices]
-        if isinstance(y_pred_or_proba, tuple):
-            # Si es una tupla, asumimos (y_pred, y_pred_proba)
-            y_pred_boot = y_pred_or_proba[0][indices] if isinstance(y_pred_or_proba[0], np.ndarray) else y_pred_or_proba[0][indices]
-            y_pred_proba_boot = y_pred_or_proba[1][indices] if isinstance(y_pred_or_proba[1], np.ndarray) else y_pred_or_proba[1][indices]
-            metric_val = metric_func(y_true_boot, (y_pred_boot, y_pred_proba_boot))
-        else:
-            y_pred_boot_or_proba = y_pred_or_proba[indices] if isinstance(y_pred_or_proba, np.ndarray) else y_pred_or_proba[indices]
-            metric_val = metric_func(y_true_boot, y_pred_boot_or_proba)
-
-        metrics.append(metric_val)
-
-    # Calcular percentiles
-    lower_percentile = (alpha / 2) * 100
-    upper_percentile = (1 - alpha / 2) * 100
-    ci_lower = np.percentile(metrics, lower_percentile)
-    ci_upper = np.percentile(metrics, upper_percentile)
-
-    return ci_lower, ci_upper
+        prior = F.interpolate(anatomical_priors, size=att_map.shape[2:],
+                              mode="bilinear", align_corners=False)
+        att = att_map.mean(dim=1, keepdim=True) if att_map.shape[1] > 1 else att_map
+        att_b = (att > threshold).float()
+        pri_b = (prior > threshold).float()
+        dices.append(dice_coefficient(att_b, pri_b))
+        ious.append(iou_score(att_b, pri_b))
+    return float(np.mean(dices)), float(np.mean(ious))
