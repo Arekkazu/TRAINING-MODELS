@@ -60,3 +60,26 @@ def exp_prefix(dataset: str) -> str:
 
 def exists(root: Path, rel: str) -> bool:
     return (root / rel).exists()
+
+
+def parse_batch_map(items) -> dict[str, int]:
+    """["csanet_medical=4", "agcnn_medical=8"] -> {"csanet_medical": 4, ...} (config-group names)."""
+    out = {}
+    for it in items or []:
+        g, n = it.split("=", 1)
+        if g not in MODELS:
+            raise ValueError(f"unknown model group {g!r} in batch map; expected one of {list(MODELS)}")
+        out[g] = int(n)
+    return out
+
+
+def apply_batch_map(jobs, batch_map: dict[str, int], key: str = "train.batch_size"):
+    """Append ``key=N`` to each job whose ``model=<group>`` is in the map (physical batch per
+    model; the effective batch stays train.effective_batch_size)."""
+    if not batch_map:
+        return jobs
+    out = []
+    for exp_id, ov in jobs:
+        group = next((o.split("=", 1)[1] for o in ov if o.startswith("model=")), None)
+        out.append((exp_id, [*ov, f"{key}={batch_map[group]}"] if group in batch_map else ov))
+    return out

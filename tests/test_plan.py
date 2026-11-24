@@ -55,3 +55,22 @@ def test_tier2_steps_and_best_baseline(tmp_path, monkeypatch):
 def test_default_search_budget_is_30_trials():
     from src.training.config import compose
     assert compose([]).optuna.n_trials == 30
+
+
+def test_batch_map_per_model():
+    import pytest as _pytest
+
+    from run_ablation import build_jobs as abl_jobs
+    from src.training.protocol import apply_batch_map, parse_batch_map
+    bm = parse_batch_map(["csanet_medical=4", "efficientnet_b3_plain=2"])
+    jobs = apply_batch_map(abl_jobs([42], only=["A0", "A4"]), bm)
+    by_id = {e: ov for e, ov in jobs}
+    assert "train.batch_size=2" in by_id["A0_s42"] and "train.batch_size=4" in by_id["A4_s42"]
+    with _pytest.raises(ValueError):
+        parse_batch_map(["nonexistent=4"])
+
+
+def test_tier1_includes_model_complexity(tmp_path, monkeypatch):
+    r = _runner(tmp_path, monkeypatch)
+    r.tier1()
+    assert "model_complexity" in r.log

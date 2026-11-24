@@ -28,7 +28,7 @@ import sys
 import _bootstrap  # noqa: F401
 
 from _runner import run_all
-from src.training.protocol import best_params_path, exp_prefix
+from src.training.protocol import apply_batch_map, best_params_path, exp_prefix, parse_batch_map
 
 CSA = "model=csanet_medical"
 ABLATIONS = {
@@ -66,6 +66,8 @@ def main(argv=None):
     ap.add_argument("--results-dir", default="results")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--force", action="store_true")
+    ap.add_argument("--batch-map", nargs="*", default=[],
+                    help="physical batch per model group, e.g. csanet_medical=4 efficientnet_b3_plain=4")
     args, extra = ap.parse_known_args(sys.argv[1:] if argv is None else argv)
     extra = [e for e in extra if e != "--"]
     hp = best_params_path("CSANetMedical", args.results_dir)
@@ -76,7 +78,8 @@ def main(argv=None):
         hp = None
     if any(e.startswith("hparams_file=") for e in extra):
         hp = None  # explicit file given by the user
-    jobs = build_jobs(args.seeds, args.only, args.lambdas, args.dataset, hp)
+    jobs = apply_batch_map(build_jobs(args.seeds, args.only, args.lambdas, args.dataset, hp),
+                           parse_batch_map(args.batch_map))
     raise SystemExit(run_all(jobs, args.results_dir, args.dry_run, args.force, extra, "ablation_runs.csv"))
 
 

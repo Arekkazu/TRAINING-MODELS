@@ -41,7 +41,7 @@ from pathlib import Path
 import _bootstrap  # noqa: F401
 import yaml
 
-from src.training.protocol import BASELINES, MODELS, PROPOSED, best_params_path
+from src.training.protocol import BASELINES, MODELS, PROPOSED, best_params_path, parse_batch_map
 
 ROOT = _bootstrap.ROOT
 PY = sys.executable
@@ -59,7 +59,10 @@ class Plan:
     train_overrides: list = field(default_factory=list)   # passed to every training run
     bo_overrides: list = field(default_factory=list)      # passed to every search
     preflight_args: list = field(default_factory=list)
+    batch_map: list = field(default_factory=list)      # ["csanet_medical=4", ...]: train.batch_size per model
+    bo_batch_map: list = field(default_factory=list)   # ["agcnn_medical=8", ...]: bo.batch_size per model
     gradcam_n: int = 40
+    complexity_args: list = field(default_factory=list)
     quant_args: list = field(default_factory=list)
     n_boot: int = 2000
 
@@ -76,7 +79,8 @@ def smoke_plan(h: int = 128, w: int = 192) -> Plan:
                 bo_overrides=[*common, f"bo.image_size=[{h},{w}]", "bo.batch_size=8", f"bo.norm_stats={norm}",
                               "optuna.n_trials=2", "optuna.epochs_per_trial=1", f"paths.results_dir={out}"],
                 preflight_args=["--allow-no-disc-rule", "--skip-weights", "--skip-disc"],
-                gradcam_n=2, quant_args=["--runs", "10", "--warmup", "2", "--calib-batches", "1"], n_boot=100)
+                gradcam_n=2, complexity_args=["--models", "csanet_medical", f"data.image_size=[{h},{w}]"],
+                quant_args=["--runs", "10", "--warmup", "2", "--calib-batches", "1"], n_boot=100)
 
 
 class Runner:
@@ -104,21 +108,26 @@ class Runner:
                 "--dataset", dataset, "--lambdas", *map(str, lambdas)]
         if only:
             args += ["--only", *only]
+        if self.plan.batch_map:
+            args += ["--batch-map", *self.plan.batch_map]
         return self.step(name, [*args, "--", *self.plan.train_overrides])
 
     def baselines(self, name, seeds, models, dataset="eyepacs"):
+        bm = ["--batch-map", *self.plan.batch_map] if self.plan.batch_map else []
         return self.step(name, ["scripts/run_baselines.py", "--seeds", *map(str, seeds), "--models", *models,
-                                "--results-dir", self.rd(), "--dataset", dataset, "--",
+                                "--results-dir", self.rd(), "--dataset", dataset, *bm, "--",
                                 *self.plan.train_overrides])
 
     def bo(self, group):
-        return self.step(f"bo_{group}", ["optimize_hyperparams.py", "--model", group, *self.plan.bo_overrides])
+        bs = parse_batch_map(self.plan.bo_batch_map).get(group)
+        return self.step(f"bo_{group}", ["optimize_hyperparams.py", "--model", group, *self.plan.bo_overrides,
+                                         *([f"bo.batch_size={bs}"] if bs else [])])
 
     def external(self, csv, images):
         if not (csv and images):
             print("external validation skipped (no --aptos-csv/--aptos-images)")
             return
-        out_dir = "data" if self.rd() == "results" else f"{self.rd()}/external"
+        out_dir = "data/local" if self.rd() == "results" else f"{self.rd()}/external"
         self.step("prepare_external", ["scripts/prepare_external.py", "--csv", csv, "--images", images,
                                        "--out-dir", out_dir])
         for d in sorted((ROOT / self.rd()).glob("*_s*")):
@@ -155,7 +164,8 @@ class Runner:
     # ------------------------------------------------------------------ tiers
     def tier1(self, aptos_csv=None, aptos_images=None):
         p = self.plan
-        if self.step("preflight", ["scripts/preflight.py", *p.preflight_args]) != 0 and not self.dry_run:
+        pre = [*p.preflight_args, *(["--aptos-images", aptos_images] if aptos_images else [])]
+        if self.step("preflight", ["scripts/preflight.py", *pre]) != 0 and not self.dry_run:
             return
         self.bo(PROPOSED)
         self.ablation("proposed_A4", p.seeds, only=["A4"])
@@ -169,6 +179,8 @@ class Runner:
         self.step("gradcam", ["scripts/gradcam.py", "--exp-dir", a4, "--n", str(p.gradcam_n)])
         self.step("failure_cases", ["scripts/failure_cases.py", "--exp-dir", a4])
         self.step("quantization", ["scripts/quantize_benchmark.py", "--exp-dir", a4, *p.quant_args])
+        self.step("model_complexity", ["scripts/model_complexity.py", "--out", f"{self.rd()}/complexity",
+                                       *p.complexity_args])
         self.quality()
         self.analyze_main()
 
@@ -243,11 +255,18 @@ def main(argv=None):
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--allow-no-disc-rule", action="store_true")
     ap.add_argument("--bo-overrides", nargs="*", default=[], help="extra overrides for every search, e.g. bo.batch_size=4")
+    ap.add_argument("--batch-map", nargs="*", default=[],
+                    help="physical train.batch_size per model group (README_LAB table), e.g. csanet_medical=4 "
+                         "agcnn_medical=8; the effective batch stays 16")
+    ap.add_argument("--bo-batch-map", nargs="*", default=[], help="bo.batch_size per model group")
     a, extra = ap.parse_known_args(argv)
     extra = [e for e in extra if e != "--"]
     plan = smoke_plan() if a.smoke else Plan()
     plan.train_overrides += extra
     plan.bo_overrides += a.bo_overrides
+    plan.batch_map += a.batch_map
+    plan.bo_batch_map += a.bo_batch_map
+    parse_batch_map(plan.batch_map), parse_batch_map(plan.bo_batch_map)  # validate early
     if a.allow_no_disc_rule:
         plan.preflight_args.append("--allow-no-disc-rule")
     r = Runner(plan, a.dry_run)

@@ -25,7 +25,8 @@ import sys
 import _bootstrap  # noqa: F401
 
 from _runner import run_all
-from src.training.protocol import BASELINES, MODELS, baseline_overrides, best_params_path, exp_prefix
+from src.training.protocol import (BASELINES, MODELS, apply_batch_map, baseline_overrides, best_params_path,
+                                   exp_prefix, parse_batch_map)
 
 
 def build_jobs(seeds, models, prior_mode="same", dataset="eyepacs", results_dir="results",
@@ -60,10 +61,13 @@ def main(argv=None):
     ap.add_argument("--results-dir", default="results")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--force", action="store_true")
+    ap.add_argument("--batch-map", nargs="*", default=[],
+                    help="physical batch per model group, e.g. agcnn_medical=8 drfnet_baseline=8")
     args, extra = ap.parse_known_args(sys.argv[1:] if argv is None else argv)
     extra = [e for e in extra if e != "--"]
     jobs, skipped = build_jobs(args.seeds, args.models, args.prior_mode, args.dataset, args.results_dir,
                                args.allow_missing_bo)
+    jobs = apply_batch_map(jobs, parse_batch_map(args.batch_map))
     failures = run_all(jobs, args.results_dir, args.dry_run, args.force, extra, "baseline_runs.csv")
     for hp in skipped:
         print(f"[skipped] missing Bayesian-search result {hp} (run optimize_hyperparams.py --model ...)")
