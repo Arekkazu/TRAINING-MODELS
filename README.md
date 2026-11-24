@@ -26,7 +26,7 @@ tests/                      pytest suite
 * Main dataset: **EyePACS only** (`data/manifest.csv`, 708 images per grade, patient-grouped
   70/15/15, seed 42; `python split_dataset.py --sources eyepacs`). Sensitivity analysis:
   EyePACS + APTOS (`data/manifest_fused.csv`, `dataset=fused`, exp_id prefix `fused_`).
-* External validation: APTOS 2019 (`scripts/prepare_external.py` -> `data/external_aptos_manifest.csv`,
+* External validation: APTOS 2019 (`scripts/prepare_external.py` -> `data/external_aptos_{main,fused}.csv`,
   `scripts/evaluate.py --external` -> `predictions_external.csv`).
 * Final runs at **708x1024** (`data.image_size`); the Bayesian search alone at 512x736
   (`bo.image_size`). Train-only normalisation statistics per manifest and resolution:
@@ -42,11 +42,12 @@ python scripts/prepare_dataset.py            # optional FOV-crop/resize cache (p
 for m in csanet_medical efficientnet_b3_plain agcnn_medical marrnet_medical camcl_medical drfnet_baseline; do
   python optimize_hyperparams.py --model $m  # results/bo_<Model>/best_params_<Model>.yaml, same budget
 done
+bash scripts/linux/run_all.sh --tier 1                 # or step by step:
 python scripts/run_ablation.py --seeds 42 43 44          # A0-A6 + lambda sweep; A4 = proposed
 python scripts/run_baselines.py --seeds 42 43 44         # each with its own best_params_<Model>.yaml
 python scripts/run_ablation.py --dataset fused --only A0 A4 --lambdas   # sensitivity analysis
 python scripts/prepare_external.py --csv <aptos>/train.csv --images <aptos>/train_images
-python scripts/evaluate.py --exp-dir results/A4_s42 --external data/external_aptos_manifest.csv
+python scripts/evaluate.py --exp-dir results/A4_s42 --external auto
 python scripts/annotate_disc_side.py --annotator <name>  # manual disc-side sample (>= 200)
 python scripts/validate_disc_heuristic.py                # accuracy + CI, threshold for prior.low_confidence
 python scripts/gradcam.py --exp-dir results/A4_s42

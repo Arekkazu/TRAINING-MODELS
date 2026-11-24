@@ -43,18 +43,20 @@ Leave about 1 GiB of margin. Values for 24 GB are extrapolated from the linear g
 
 Bayesian search (`bo.batch_size`, 512x736): 8 fits in 8 GB for every model except CSANetLarge. With 4 GB use `BO_EXTRA="bo.batch_size=2"`.
 
-### Time budget for the whole plan (RTX 5060 speeds above)
+### Time budget per tier (RTX 5060 speeds above)
 
-| Block | Runs | Worst case (all epochs) |
-|---|---|---|
-| Bayesian search, 6 architectures x 50 trials x 10 epochs (512x736) | 300 trials | ~72 h (pruning reduces it) |
-| Ablation A0-A6 + 4 λ values, 3 seeds (708x1024, 100 epochs max) | 33 | ~158 h |
-| Baselines, 5 models x 3 seeds | 15 | ~73 h |
-| Fused sensitivity analysis A0/A4 x 3 seeds | 6 | ~28 h |
-| External APTOS, Grad-CAM, quantization (1000 latency runs), complexity, analysis | | < 2 h |
-| **Total** | | **~330 h (about 14 days)** |
+Explicit assumptions (estimates, not measurements of real runs):
+- the epoch times are those in the tables above, excluding file I/O (use the image cache);
+- final runs average **40 epochs** (early stopping, patience 10; maximum 100);
+- the search runs 30 trials x 10 epochs per architecture, and MedianPruner stops about half of them after the 3 warm-up epochs, which is about 7 epochs per trial;
+- "worst case" means no pruning and 100 epochs per run.
 
-Early stopping (patience 10) normally ends a run well before 100 epochs. As an illustration only, if runs stop at 40 epochs and pruning halves the search, the total is about 140 h (about 6 days). On a slower GPU, multiply by the speed ratio.
+| Tier | Contents | Estimate | Worst case |
+|---|---|---|---|
+| **1** (essential) | search of 6 architectures (30 trials each) + A4 x 3 seeds + A0-A6 x 3 seeds + 5 baselines x 3 seeds + λ sweep (1 seed) + external APTOS + Grad-CAM/failure cases + quantization + quality + tables | **~110 h (~4.6 days)** | ~240 h |
+| **2** (extensions) | λ sweep seeds 43/44 + fused (A4, B3 plain) x 3 seeds + seeds 45/46 for A4 and the best baseline + external + tables | **~35 h (~1.5 days)** | ~90 h |
+
+Tier 1 breakdown at 40 epochs: search ~31 h (CSANet 5.6, B3 4.2, AGCNN 8.5, MARRNet 5.3, CAMCL 4.8, DRFNet 2.1); 18 CSANet-type runs ~34 h; A0 x 3 ~5 h; baselines ~29 h; λ sweep ~8 h; evaluation and analysis ~3 h. On another GPU, multiply by the speed ratio, which `scripts/benchmark_memory.py` measures in minutes.
 
 ## 1. Requirements
 
@@ -91,40 +93,59 @@ conda env create -f environment.yml && conda activate dr-revision
 ```bash
 tmux new -s dr            # detach: Ctrl-b d ; re-attach: tmux attach -t dr
 # or
-APTOS_CSV=/data/aptos2019/train.csv APTOS_IMAGES=/data/aptos2019/train_images \
-EXTRA="train.batch_size=4" nohup bash scripts/linux/run_all.sh 42 43 44 > results/run_all.log 2>&1 &
-tail -f results/run_all.log ; nvidia-smi -l 30
+APTOS_CSV=/data/aptos2019/train.csv APTOS_IMAGES=/data/aptos2019/train_images EXTRA="train.batch_size=4" nohup bash scripts/linux/run_all.sh --tier 1 > results/run_tier1.log 2>&1 &
+tail -f results/run_tier1.log ; nvidia-smi -l 30
 ```
 
 ## 4. Order of the steps
 
-`scripts/linux/prepare.sh` covers steps 1-3. `scripts/linux/run_all.sh` covers steps 4-13.
+### Manual steps (before any training)
 
-1. **Tests and weights**: `python -m pytest tests -q`, then `python scripts/fetch_weights.py --check`.
-2. **Image cache** at both resolutions:
-   - `python scripts/prepare_dataset.py --workers 8` for 708x1024;
-   - the same command with `data.image_size=[512,736]` for the search, plus `dataset=fused` for the sensitivity analysis.
-3. **Normalisation check**: `python scripts/compute_norm_stats.py --out results/norm_stats_check.json --force --compare data/norm_stats.json`. The versioned statistics are never overwritten: `data/norm_stats.json` (708x1024) and `data/norm_stats_512.json` (512x736), plus the `_fused` versions. They differ by at most 1.9e-4. Then run `python scripts/smoke_test.py`, which must end with `SMOKE TEST PASSED`.
-4. **Disc-side annotation** (once, by a person, on a machine with a display): `python scripts/annotate_disc_side.py --annotator NAME`, then `python scripts/validate_disc_heuristic.py`. Copy the recommended `prior.low_confidence` / `prior.low_confidence_threshold` into `config/config.yaml` (and commit) **before** step 5, so every run uses the same rule.
-5. **Bayesian search per architecture**, with the same budget for every model, at 512x736: `python optimize_hyperparams.py --model <group>` writes `results/bo_<Model>/best_params_<Model>.yaml`.
-6. **Proposed model, ablation and λ sweep** (708x1024): `python scripts/run_ablation.py --seeds 42 43 44`. It uses `best_params_CSANetMedical.yaml`. Explicit overrides (λ, flags) take precedence, and each run is checked against its `config_resolved.yaml`.
-7. **Baselines**: `python scripts/run_baselines.py --seeds 42 43 44`. Each baseline uses its own `best_params_<Model>.yaml` and the same attention module and prior mechanisms where it has attention.
-8. **Sensitivity analysis on EyePACS + APTOS**: `python scripts/run_ablation.py --dataset fused --only A0 A4 --lambdas --seeds 42 43 44`. Runs get the `fused_` prefix.
-9. **External validation, APTOS 2019**: `python scripts/prepare_external.py --csv .../train.csv --images .../train_images`. It excludes training-pool APTOS ids and sha1 duplicates. Then, for each run, `python scripts/evaluate.py --exp-dir results/<exp_id> --external data/external_aptos_manifest.csv` writes `predictions_external.csv`.
-10. **Image quality**: `python -m src.evaluation.quality --manifest data/manifest.csv --root dataset/fused_dataset --out-dir results/quality --splits train test`.
-11. **Complexity** at 708x1024: `python scripts/model_complexity.py`.
-12. **Grad-CAM and failure cases**:
-    - `python scripts/gradcam.py --exp-dir results/A4_s42 --n 40`;
-    - `python scripts/failure_cases.py --exp-dir results/A4_s42` (grade-1 false negatives and the 1↔0 and 3↔4 confusions).
-13. **Deployment**: `python scripts/quantize_benchmark.py --exp-dir results/A4_s42`. Covers FP32/FP16/partial INT8 at 708x1024, 1000 timed runs, with the preprocessing timed separately. Then **tables**: `python scripts/analyze_results.py ...` (exact command in `run_all.sh`).
+1. **Tests and weights**: `python -m pytest tests -q` and `python scripts/fetch_weights.py`. These are in `scripts/linux/prepare.sh`.
+2. **Image cache** at both resolutions, plus normalisation check and smoke test: `scripts/linux/prepare.sh`. The versioned statistics are never overwritten:
+   - `data/norm_stats.json` (708x1024) and `data/norm_stats_512.json` (512x736), plus the `_fused` versions;
+   - all are train split only; they differ by at most 1.9e-4.
+3. **Blind disc-side annotation** (a person, on a machine with a display): `python scripts/annotate_disc_side.py --annotator INITIALS`. Only an anonymous counter "k/N" is shown. Then run `python scripts/validate_disc_heuristic.py --gallery`. Report the **population-weighted** accuracy for `manifest`. Copy the chosen `prior.low_confidence` / threshold into `config/config.yaml` and commit it.
+   - The v1 session (`data/disc_side_annotations_unblinded_v1.csv`) was not blind and is not used.
+   - `scripts/preflight.py`, run at the start of every tier, refuses to start the search without the blind validation and the rule. Use `ALLOW_NO_DISC_RULE=1` only if the validation shows no fallback is needed.
 
+### Tier 1 — `bash scripts/linux/run_all.sh --tier 1`
+
+The steps are ordered so that, if the run stops, the most important results already exist (`scripts/run_plan.py`):
+
+1. pre-flight;
+2. Bayesian search of the **proposed** model (512x736, 30 trials);
+3. proposed A4 x seeds 42, 43, 44 (708x1024);
+4. ablation A0-A6 x 3 seeds;
+5. search of each baseline (same budget);
+6. 5 baselines x 3 seeds, each with its own `best_params_<Model>.yaml`;
+7. λ sweep {0, 0.12, 0.3, 0.5} with seed 42;
+8. external APTOS 2019. `data/external_aptos_main.csv` is all of APTOS 2019 for the EyePACS models; `_fused` excludes the APTOS images of the fused manifest. Each run gets `predictions_external.csv` via `evaluate.py --external auto`;
+9. Grad-CAM + failure cases (A4_s42);
+10. quantization / latency at 708x1024;
+11. image quality;
+12. `analyze_results.py`, writing `results/tables/` and `results/tables/external/`.
+
+The search of the baselines comes after the proposed model's ablation, rather than all searches first, so that an interruption leaves the core results finished.
+
+### Tier 2 — `bash scripts/linux/run_all.sh --tier 2`
+
+Tier 2 requires every `best_params_*.yaml` from tier 1. It aborts if any is missing and never relaunches a search.
+1. λ sweep, seeds 43 and 44.
+2. Fused sensitivity analysis (`dataset=fused`): A4 and EfficientNetB3Plain x 3 seeds, prefix `fused_`. The fused manifest keeps every EyePACS patient in the same split as the main manifest.
+3. Seeds 45 and 46 for A4 and for the best baseline. The best baseline is the one with the lowest mean best validation CE over seeds 42-44, recorded in `results/tier2_best_baseline.json`.
+4. External predictions for the new runs, then tables, including `results/tables/fused/`.
+
+A tier never repeats a finished run (`predictions_test.csv` present).
+
+Separately: `python scripts/model_complexity.py` (708x1024) and `python scripts/benchmark_memory.py`.
 To run a single model by hand: `python scripts/train.py model=efficientnet_b3_plain seed=42 exp_id=B3plain_s42 hparams_file=results/bo_EfficientNetB3Plain/best_params_EfficientNetB3Plain.yaml`. For models without attention, the alignment loss and prior injection are switched off automatically, with a warning.
 
 ## 5. If it stops
 
 * **Relaunch the same command.** Finished runs (those with `predictions_test.csv`) are skipped. An unfinished run directory is retrained from scratch (`overwrite=true` is added automatically). Each Optuna study resumes from its `study.db`.
 * `train.py` refuses to reuse a `results/<exp_id>/` that already holds a run. Choose another `exp_id`, or pass `overwrite=true` on purpose.
-* Failed runs (non-finite validation loss, missing weights, overrides not applied) exit with a non-zero code. They appear in `results/*_runs.csv` and in the `failed steps` line of `run_all.log`.
+* Failed runs (non-finite validation loss, missing weights, overrides not applied) exit with a non-zero code. They appear in `results/*_runs.csv` and in the `failed steps` line of the tier log.
 * CUDA out of memory: lower `train.batch_size` (or `bo.batch_size`). The effective batch stays 16.
 
 ## 6. Copy the results back

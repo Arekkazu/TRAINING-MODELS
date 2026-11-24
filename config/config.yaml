@@ -89,7 +89,7 @@ bo:                                 # Bayesian search only (author decision): lo
   # norm_stats: set by the dataset group (train split at bo.image_size)
 
 optuna:
-  n_trials: 50
+  n_trials: 30                      # per architecture, identical budget (author decision, compute tiers)
   sampler_seed: 42
   epochs_per_trial: 10
   max_train_batches: null

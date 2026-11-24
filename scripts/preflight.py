@@ -26,16 +26,20 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--allow-no-disc-rule", action="store_true")
     ap.add_argument("--validation", default="results/disc_validation/summary.json")
+    ap.add_argument("--skip-weights", action="store_true", help="smoke tests only (pretrained=false)")
+    ap.add_argument("--skip-disc", action="store_true", help="smoke tests only")
     a = ap.parse_args(argv)
     root = _bootstrap.ROOT
     errors = []
-    missing = [n for n in BACKBONES if not weights_file(n).exists()]
+    missing = [] if a.skip_weights else [n for n in BACKBONES if not weights_file(n).exists()]
     if missing:
         errors.append(f"ImageNet weights missing for {missing}: run 'python scripts/fetch_weights.py'")
     summ = root / a.validation
-    if not summ.exists():
+    if a.skip_disc:
+        print("[preflight] disc validation check skipped (smoke)")
+    elif not summ.exists():
         errors.append(f"{a.validation} not found: annotate (scripts/annotate_disc_side.py, blind) and run "
-                      f"scripts/validate_disc_heuristic.py first (README_LAB.md, step 4)")
+                      f"scripts/validate_disc_heuristic.py first (README_LAB.md, manual step 3)")
     else:
         s = json.loads(summ.read_text(encoding="utf-8"))
         if s.get("protocols") != ["blind_v2"]:
