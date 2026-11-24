@@ -1,0 +1,27 @@
+{
+  "variant": "fused",
+  "training_manifest": "data/manifest_fused.csv",
+  "images_root": "../../../../../../Downloads/DATOS_MEDICALLY_AUGMENTED_PREPROCESADO_1024x708/aptos2019/train_images",
+  "csv": "train.csv",
+  "n_labels": 3662,
+  "n_images": 3309,
+  "grades": {
+    "0": 1796,
+    "1": 257,
+    "2": 808,
+    "3": 177,
+    "4": 271
+  },
+  "grades_in_csv": {
+    "0": 1805,
+    "1": 370,
+    "2": 999,
+    "3": 193,
+    "4": 295
+  },
+  "excluded": {
+    "in_training_manifest": 198,
+    "duplicate_sha1": 96,
+    "duplicate_sha1_conflicting_grade": 59
+  }
+}
