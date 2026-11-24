@@ -1,63 +1,67 @@
-import torch
-import torch.nn.functional as F
+"""Building blocks of the synthetic anatomical prior.
+
+All maps are numpy float32 arrays of shape (H, W): rows = image height (y),
+columns = image width (x). Coordinates are always passed as (cx, cy) in pixels.
+"""
+
+from __future__ import annotations
+
 import numpy as np
 
 
-def normalize_map(map_tensor):
-    """Normaliza un mapa al rango [0, 1]."""
-    min_val = map_tensor.min()
-    max_val = map_tensor.max()
-    if max_val - min_val != 0:
-        return (map_tensor - min_val) / (max_val - min_val)
-    else:
-        # Si todos los valores son iguales, devolver ceros
-        return torch.zeros_like(map_tensor)
+def normalize_map(m: np.ndarray) -> np.ndarray:
+    """Min-max normalise to [0, 1]. A constant map becomes all ones."""
+    m = np.asarray(m, dtype=np.float32)
+    lo, hi = float(m.min()), float(m.max())
+    if hi - lo <= 1e-12:
+        return np.ones_like(m, dtype=np.float32)
+    return ((m - lo) / (hi - lo)).astype(np.float32)
 
 
-def generate_vascular_pattern(height, width, center_x, center_y, num_branches=6):
+def _grid(height: int, width: int):
+    x = np.arange(width, dtype=np.float32)
+    y = np.arange(height, dtype=np.float32)
+    xx, yy = np.meshgrid(x, y)  # both (H, W)
+    return xx, yy
+
+
+def gaussian_2d(height: int, width: int, cx: float, cy: float, sigma: float) -> np.ndarray:
+    """Isotropic 2D Gaussian with peak 1 at (cx, cy). Shape (H, W)."""
+    xx, yy = _grid(height, width)
+    g = np.exp(-((xx - cx) ** 2 + (yy - cy) ** 2) / (2.0 * sigma**2))
+    return g.astype(np.float32)
+
+
+def vascular_pattern(
+    height: int,
+    width: int,
+    cx: float,
+    cy: float,
+    num_branches: int = 8,
+    radial_sigma: float = 512.0,
+    angular_width: float = 0.1,
+) -> np.ndarray:
+    """Simplified vessel tree: ``num_branches`` radial rays emanating from (cx, cy).
+
+    Each ray k has angle 2*pi*k/num_branches; its intensity is a Gaussian in the
+    angular distance (width ``angular_width`` rad) times a Gaussian radial decay
+    (``radial_sigma`` px) measured from the disc centre. Normalised to [0, 1].
     """
-    Genera un patrón vascular simplificado como radios desde un punto central.
-    """
-    x = np.arange(0, width, dtype=np.float32)
-    y = np.arange(0, height, dtype=np.float32)
-    xx, yy = np.meshgrid(x, y)
-
-    # Calcular ángulo desde el centro
-    angles = np.arctan2(yy - center_y, xx - center_x)
-
-    # Calcular distancia desde el centro
-    distances = np.sqrt((xx - center_y) ** 2 + (yy - center_x) ** 2)
-
-    # Generar patrones radiales (simulando ramificaciones)
-    # Sumar componentes sinusoidales para crear ramificaciones
-    vascular_map = np.zeros_like(xx)
-    for i in range(num_branches):
-        angle_offset = (2 * np.pi * i) / num_branches
-        # Diferencia angular desde la rama específica
-        angle_diff = np.abs(angles - angle_offset)
-        # Asegurar que la diferencia esté en [-pi, pi]
-        angle_diff = np.minimum(angle_diff, 2 * np.pi - angle_diff)
-        # Hacer que sea más probable cerca de la rama (función gaussiana sobre la diferencia angular)
-        angular_component = np.exp(-((angle_diff) ** 2) / (0.1**2))  # Ancho de la rama
-        # Aumentar la intensidad cerca del centro y disminuir con la distancia
-        radial_component = np.exp(
-            -((distances) ** 2) / (2 * (height / 2) ** 2)
-        )  # Dispersión
-        vascular_map += angular_component * radial_component
-
-    # Añadir componentes gaussianas en puntos de bifurcación (simplificado)
-    # Supongamos puntos de bifurcación a lo largo de las ramas
-    # Por simplicidad, no se implementan bifurcaciones reales aquí, pero se podría extender
-
-    # Normalizar
-    vascular_map = normalize_map(torch.tensor(vascular_map, dtype=torch.float32))
-    return vascular_map
+    xx, yy = _grid(height, width)
+    angles = np.arctan2(yy - cy, xx - cx)
+    distances = np.sqrt((xx - cx) ** 2 + (yy - cy) ** 2)  # (x - cx, y - cy): fixed swap
+    radial = np.exp(-(distances**2) / (2.0 * radial_sigma**2))
+    out = np.zeros_like(xx)
+    for k in range(num_branches):
+        offset = 2.0 * np.pi * k / num_branches
+        diff = np.abs(np.angle(np.exp(1j * (angles - offset))))  # wrapped to [0, pi]
+        out += np.exp(-(diff**2) / (angular_width**2)) * radial
+    return normalize_map(out)
 
 
-def combine_anatomical_priors(macula_map, disk_map, vascular_map):
-    """
-    Combina los mapas anatómicos según la fórmula de la Fase 3.
-    P = normalizar(P_mácula + 0.8*P_disco + 0.6*P_vasos)
-    """
-    combined = macula_map + 0.8 * disk_map + 0.6 * vascular_map
-    return normalize_map(combined)
+def combine_anatomical_priors(
+    macula: np.ndarray, disc: np.ndarray, vessels: np.ndarray,
+    w_disc: float = 0.8, w_vessels: float = 0.6,
+) -> np.ndarray:
+    """P = normalize(P_macula + w_disc * P_disc + w_vessels * P_vessels)."""
+    return normalize_map(macula + w_disc * disc + w_vessels * vessels)
