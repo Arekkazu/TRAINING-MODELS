@@ -22,21 +22,37 @@ src/training/               loss, training engine
 tests/                      pytest suite
 ```
 
+## Data and resolution
+* Main dataset: **EyePACS only** (`data/manifest.csv`, 708 images per grade, patient-grouped
+  70/15/15, seed 42; `python split_dataset.py --sources eyepacs`). Sensitivity analysis:
+  EyePACS + APTOS (`data/manifest_fused.csv`, `dataset=fused`, exp_id prefix `fused_`).
+* External validation: APTOS 2019 (`scripts/prepare_external.py` -> `data/external_aptos_manifest.csv`,
+  `scripts/evaluate.py --external` -> `predictions_external.csv`).
+* Final runs at **708x1024** (`data.image_size`); the Bayesian search alone at 512x736
+  (`bo.image_size`). Train-only normalisation statistics per manifest and resolution:
+  `data/norm_stats[_fused].json` (708x1024) and `data/norm_stats[_fused]_512.json` (512x736);
+  they differ by at most 1.9e-4.
+* Effective batch 16 for every model (`train.effective_batch_size`); the physical batch
+  (`train.batch_size`) is chosen by VRAM and the difference is made up by gradient accumulation.
+
 ## Workflow
 ```bash
-python split_dataset.py                      # data/manifest.csv (+ data/split_summary.csv)
-python scripts/prepare_dataset.py            # optional FOV-crop/resize cache
 python scripts/fetch_weights.py              # ImageNet weights into $TORCH_HOME (once; --check offline)
-python scripts/compute_norm_stats.py --out results/norm_stats_check.json --compare data/norm_stats.json
-                                             # data/norm_stats.json (train only) is versioned, never overwritten
-python optimize_hyperparams.py               # results/bo_CSANetMedical/best_params.yaml
-python scripts/train.py hparams_file=results/bo_CSANetMedical/best_params.yaml exp_id=A4_s42
-python scripts/run_ablation.py --seeds 42 43 44 -- hparams_file=results/bo_CSANetMedical/best_params.yaml
-python scripts/run_baselines.py --seeds 42 43 44
+python scripts/prepare_dataset.py            # optional FOV-crop/resize cache (per resolution)
+for m in csanet_medical efficientnet_b3_plain agcnn_medical marrnet_medical camcl_medical drfnet_baseline; do
+  python optimize_hyperparams.py --model $m  # results/bo_<Model>/best_params_<Model>.yaml, same budget
+done
+python scripts/run_ablation.py --seeds 42 43 44          # A0-A6 + lambda sweep; A4 = proposed
+python scripts/run_baselines.py --seeds 42 43 44         # each with its own best_params_<Model>.yaml
+python scripts/run_ablation.py --dataset fused --only A0 A4 --lambdas   # sensitivity analysis
+python scripts/prepare_external.py --csv <aptos>/train.csv --images <aptos>/train_images
+python scripts/evaluate.py --exp-dir results/A4_s42 --external data/external_aptos_manifest.csv
+python scripts/annotate_disc_side.py --annotator <name>  # manual disc-side sample (>= 200)
+python scripts/validate_disc_heuristic.py                # accuracy + CI, threshold for prior.low_confidence
 python scripts/gradcam.py --exp-dir results/A4_s42
 python scripts/failure_cases.py --exp-dir results/A4_s42
 python scripts/quantize_benchmark.py --exp-dir results/A4_s42
-python scripts/model_complexity.py
+python scripts/model_complexity.py && python scripts/benchmark_memory.py
 python scripts/analyze_results.py --help     # tables from saved predictions
 python -m pytest tests && python scripts/smoke_test.py
 ```
