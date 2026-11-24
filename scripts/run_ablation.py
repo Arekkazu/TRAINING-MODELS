@@ -13,13 +13,22 @@
 + A4 with lambda_att in --lambdas (exp_id A4_lam<value>_s<seed>).
 
     python scripts/run_ablation.py --seeds 42 43 44 [--lambdas 0 0.12 0.3 0.5]
-           [--only A0 A4] [--dry-run] [-- extra hydra overrides, e.g. hparams_file=...]
+           [--only A0 A4] [--dataset eyepacs|fused] [--allow-missing-bo] [--dry-run]
+           [-- extra hydra overrides]
 
-Each run = ``scripts/train.py`` -> results/<ID>_s<seed>/ with predictions_{val,test}.csv.
+All runs use the proposed model's Bayesian-search result
+results/bo_CSANetMedical/best_params_CSANetMedical.yaml (refused if missing unless
+--allow-missing-bo); explicit overrides (lambda sweep, flags) take precedence.
+--dataset fused prefixes exp_id with ``fused_`` (sensitivity analysis).
+Each run = ``scripts/train.py`` -> results/[fused_]<ID>_s<seed>/ with predictions_{val,test}.csv.
 """
 import argparse
+import sys
+
+import _bootstrap  # noqa: F401
 
 from _runner import run_all
+from src.training.protocol import best_params_path, exp_prefix
 
 CSA = "model=csanet_medical"
 ABLATIONS = {
@@ -33,16 +42,17 @@ ABLATIONS = {
 }
 
 
-def build_jobs(seeds, only=None, lambdas=()):
-    jobs = []
+def build_jobs(seeds, only=None, lambdas=(), dataset="eyepacs", hparams_file=None):
+    jobs, pre = [], exp_prefix(dataset)
+    common = [f"dataset={dataset}"] + ([f"hparams_file={hparams_file}"] if hparams_file else [])
     for seed in seeds:
         for aid, ov in ABLATIONS.items():
             if only and aid not in only:
                 continue
-            jobs.append((f"{aid}_s{seed}", [*ov, f"seed={seed}"]))
+            jobs.append((f"{pre}{aid}_s{seed}", [*ov, f"seed={seed}", *common]))
         for lam in lambdas:
-            jobs.append((f"A4_lam{float(lam):g}_s{seed}", [*ABLATIONS["A4"], f"loss.lambda_att={float(lam)}",
-                                                          f"seed={seed}"]))
+            jobs.append((f"{pre}A4_lam{float(lam):g}_s{seed}",
+                         [*ABLATIONS["A4"], f"loss.lambda_att={float(lam)}", f"seed={seed}", *common]))
     return jobs
 
 
@@ -51,12 +61,22 @@ def main(argv=None):
     ap.add_argument("--seeds", nargs="+", type=int, default=[42, 43, 44])
     ap.add_argument("--only", nargs="*", default=None)
     ap.add_argument("--lambdas", nargs="*", type=float, default=[0.0, 0.12, 0.3, 0.5])
+    ap.add_argument("--dataset", default="eyepacs", choices=["eyepacs", "fused"])
+    ap.add_argument("--allow-missing-bo", action="store_true")
     ap.add_argument("--results-dir", default="results")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--force", action="store_true")
-    args, extra = ap.parse_known_args(argv)
+    args, extra = ap.parse_known_args(sys.argv[1:] if argv is None else argv)
     extra = [e for e in extra if e != "--"]
-    jobs = build_jobs(args.seeds, args.only, args.lambdas)
+    hp = best_params_path("CSANetMedical", args.results_dir)
+    if not (_bootstrap.ROOT / hp).exists():
+        if not args.allow_missing_bo:
+            raise SystemExit(f"missing {hp}: run optimize_hyperparams.py --model csanet_medical first "
+                             f"(or --allow-missing-bo for smoke tests)")
+        hp = None
+    if any(e.startswith("hparams_file=") for e in extra):
+        hp = None  # explicit file given by the user
+    jobs = build_jobs(args.seeds, args.only, args.lambdas, args.dataset, hp)
     raise SystemExit(run_all(jobs, args.results_dir, args.dry_run, args.force, extra, "ablation_runs.csv"))
 
 

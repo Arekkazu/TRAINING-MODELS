@@ -80,7 +80,7 @@ def check_overrides_applied(cfg: DictConfig, overrides: Iterable[str]) -> list[s
             continue
         key, val = ov.split("=", 1)
         key = key.lstrip("+")
-        if "." not in key and key in ("model", ):  # config-group selection
+        if "." not in key and key in ("model", "dataset"):  # config-group selection
             continue
         want = _parse_scalar(val)
         if isinstance(want, (dict,)):

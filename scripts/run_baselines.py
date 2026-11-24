@@ -1,54 +1,69 @@
 #!/usr/bin/env python
-"""Train all architectures under the identical protocol, N seeds.
+"""Train the reference architectures under the identical protocol, N seeds.
 
     python scripts/run_baselines.py --seeds 42 43 44 [--models agcnn_medical ...]
-           [--prior-mode off|same] [--dry-run] [-- extra hydra overrides]
+           [--prior-mode same|off] [--dataset eyepacs|fused] [--allow-missing-bo]
+           [--dry-run] [-- extra hydra overrides]
 
---prior-mode off (default): baselines keep their own attention modules but get
-  neither prior injection nor the alignment loss (the anatomical prior is the
-  contribution under test). ``same``: they receive the same prior mechanisms as
-  the proposed model. Models without attention always run with both disabled.
-exp_id = <ModelName>_s<seed>; results/<exp_id>/predictions_{val,test}.csv.
+Each model uses ITS OWN Bayesian-search result
+``results/bo_<ModelName>/best_params_<ModelName>.yaml`` (``optimize_hyperparams.py
+--model <group>``, identical budget for every model). A model without that file
+is refused unless --allow-missing-bo (then it trains with pre-search defaults
+and the run is labelled ``<ModelName>_nobo_s<seed>``).
+
+--prior-mode same (default, author decision): models with attention get the same
+  prior injection + alignment loss as the proposed model; ``off``: attention
+  without prior mechanisms. Models without attention always run with both off.
+--dataset fused: sensitivity analysis on the EyePACS+APTOS manifest; exp_id
+  gets the prefix ``fused_`` (hyper-parameters still from the EyePACS search).
+exp_id = [fused_]<ModelName>_s<seed>; results/<exp_id>/predictions_{val,test}.csv.
 """
 import argparse
+import sys
+
+import _bootstrap  # noqa: F401
 
 from _runner import run_all
-
-MODELS = {  # config group -> class name
-    "efficientnet_b3_plain": "EfficientNetB3Plain",
-    "agcnn_medical": "AGCNNMedical",
-    "marrnet_medical": "MARRNetMedical",
-    "camcl_medical": "CAMCLMedical",
-    "drfnet_baseline": "DRFNetBaseline",
-    "csanet_small": "CSANetSmall",
-    "csanet_large": "CSANetLarge",
-}
-NO_ATTENTION = {"efficientnet_b3_plain", "drfnet_baseline"}
-DEFAULT = ["efficientnet_b3_plain", "agcnn_medical", "marrnet_medical", "camcl_medical", "drfnet_baseline"]
+from src.training.protocol import BASELINES, MODELS, baseline_overrides, best_params_path, exp_prefix
 
 
-def build_jobs(seeds, models, prior_mode="off"):
-    jobs = []
-    for seed in seeds:
-        for m in models:
-            ov = [f"model={m}", f"seed={seed}"]
-            if m in NO_ATTENTION or prior_mode == "off":
-                ov += ["model.use_prior_injection=false", "loss.use_alignment_loss=false"]
-            jobs.append((f"{MODELS[m]}_s{seed}", ov))
+def build_jobs(seeds, models, prior_mode="same", dataset="eyepacs", results_dir="results",
+               allow_missing_bo=False, root=_bootstrap.ROOT):
+    jobs, missing = [], []
+    for m in models:
+        name = MODELS[m]
+        hp = best_params_path(name, results_dir)
+        has_bo = (root / hp).exists()
+        if not has_bo:
+            missing.append(hp)
+        for seed in seeds:
+            ov = [f"model={m}", f"seed={seed}", f"dataset={dataset}", *baseline_overrides(m, prior_mode)]
+            label = name
+            if has_bo:
+                ov.append(f"hparams_file={hp}")
+            else:
+                label = f"{name}_nobo"
+            jobs.append((f"{exp_prefix(dataset)}{label}_s{seed}", ov))
+    if missing and not allow_missing_bo:
+        raise SystemExit("missing per-model Bayesian-search results (run optimize_hyperparams.py --model ...):\n  "
+                         + "\n  ".join(missing))
     return jobs
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--seeds", nargs="+", type=int, default=[42, 43, 44])
-    ap.add_argument("--models", nargs="+", default=DEFAULT, choices=list(MODELS))
-    ap.add_argument("--prior-mode", default="off", choices=["off", "same"])
+    ap.add_argument("--models", nargs="+", default=BASELINES, choices=list(MODELS))
+    ap.add_argument("--prior-mode", default="same", choices=["same", "off"])
+    ap.add_argument("--dataset", default="eyepacs", choices=["eyepacs", "fused"])
+    ap.add_argument("--allow-missing-bo", action="store_true")
     ap.add_argument("--results-dir", default="results")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--force", action="store_true")
-    args, extra = ap.parse_known_args(argv)
+    args, extra = ap.parse_known_args(sys.argv[1:] if argv is None else argv)
     extra = [e for e in extra if e != "--"]
-    jobs = build_jobs(args.seeds, args.models, args.prior_mode)
+    jobs = build_jobs(args.seeds, args.models, args.prior_mode, args.dataset, args.results_dir,
+                      args.allow_missing_bo)
     raise SystemExit(run_all(jobs, args.results_dir, args.dry_run, args.force, extra, "baseline_runs.csv"))
 
 
