@@ -1,0 +1,106 @@
+"""Manifest-driven retinal dataset.
+
+Each item: ``{"image": [3,H,W] float, "prior": [1,H,W] float in [0,1],
+"label": int, "index": int}``; ``index`` points to the row of
+``dataset.df`` that holds the metadata (image_id, patient_id, eye, source...).
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Mapping
+
+import numpy as np
+import pandas as pd
+import torch
+from torch.utils.data import Dataset
+
+from ..anatomical_maps import PriorBank, PriorParams
+from .io import cache_path, crop_and_resize, read_rgb
+from .transforms import AugParams, TrainAugment, normalize
+
+SPLITS = ("train", "val", "test")
+
+
+def load_manifest(path: str | Path, split: str | None = None,
+                  max_per_class: int | None = None, seed: int = 42) -> pd.DataFrame:
+    df = pd.read_csv(path, dtype={"image_id": str, "patient_id": str})
+    if split is not None:
+        if split not in SPLITS:
+            raise ValueError(split)
+        df = df[df["split"] == split]
+    if max_per_class:
+        df = (df.groupby("grade", group_keys=False)
+                .apply(lambda g: g.sample(n=min(len(g), max_per_class), random_state=seed)))
+    return df.sort_values(["grade", "image_id"]).reset_index(drop=True)
+
+
+def load_norm_stats(path: str | Path) -> tuple[list[float], list[float]]:
+    with open(path, "r", encoding="utf-8") as f:
+        d = json.load(f)
+    return d["mean"], d["std"]
+
+
+class RetinaDataset(Dataset):
+    def __init__(self, df: pd.DataFrame, data_root: str | Path, image_size,
+                 prior_type: str = "anatomical", prior_params: PriorParams = PriorParams(),
+                 mean=(0.5, 0.5, 0.5), std=(0.25, 0.25, 0.25), train: bool = False,
+                 aug: AugParams | None = None, cache_root: str | Path | None = None,
+                 fov_crop: bool = True):
+        self.df = df.reset_index(drop=True)
+        self.data_root = Path(data_root)
+        self.size = (int(image_size[0]), int(image_size[1]))
+        self.priors = PriorBank(prior_type, *self.size, params=prior_params)
+        self.mean, self.std = list(mean), list(std)
+        self.train = bool(train)
+        self.augment = TrainAugment(aug or AugParams()) if self.train else None
+        self.cache_root = Path(cache_root) if cache_root else None
+        self.fov_crop = fov_crop
+
+    def __len__(self) -> int:
+        return len(self.df)
+
+    def load_image(self, i: int) -> np.ndarray:
+        """uint8 RGB [H,W,3], FOV-cropped and resized to image_size (cache if present)."""
+        row = self.df.iloc[i]
+        if self.cache_root is not None:
+            cp = cache_path(self.cache_root, self.size, row["image_id"])
+            if cp.exists():
+                return read_rgb(cp)
+        img = read_rgb(self.data_root / row["rel_path"])
+        return crop_and_resize(img, self.size, fov_crop=self.fov_crop)
+
+    def __getitem__(self, i: int):
+        row = self.df.iloc[i]
+        img = self.load_image(i).astype(np.float32) / 255.0
+        prior = self.priors(row["disc_side"]).copy()
+        if self.train:
+            rng = np.random.default_rng(np.random.randint(0, 2**31 - 1))
+            img, prior = self.augment(img, prior, rng)
+        img = normalize(img, self.mean, self.std)
+        return {
+            "image": torch.from_numpy(np.ascontiguousarray(img.transpose(2, 0, 1))),
+            "prior": torch.from_numpy(np.ascontiguousarray(prior))[None],
+            "label": int(row["grade"]),
+            "index": i,
+        }
+
+
+def build_dataset(cfg: Mapping, split: str, root: Path, train: bool | None = None,
+                  df: pd.DataFrame | None = None) -> RetinaDataset:
+    """Build the dataset of one split from the resolved config."""
+    paths, data = cfg["paths"], cfg["data"]
+    if df is None:
+        df = load_manifest(root / paths["manifest"], split, data.get("max_per_class"), cfg["seed"])
+    mean, std = load_norm_stats(root / paths["norm_stats"])
+    is_train = (split == "train") if train is None else train
+    return RetinaDataset(
+        df, root / paths["data_root"], data["image_size"],
+        prior_type=cfg["model"]["prior_type"],
+        prior_params=PriorParams.from_cfg(cfg.get("prior")),
+        mean=mean, std=std, train=is_train,
+        aug=AugParams.from_cfg(cfg.get("augmentation")),
+        cache_root=(root / paths["cache_dir"]) if data.get("use_cache", True) else None,
+        fov_crop=data.get("fov_crop", True),
+    )
