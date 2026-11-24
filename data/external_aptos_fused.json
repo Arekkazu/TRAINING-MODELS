@@ -1,7 +1,7 @@
 {
   "variant": "fused",
   "training_manifest": "data/manifest_fused.csv",
-  "images_root": "../../../../../../Downloads/DATOS_MEDICALLY_AUGMENTED_PREPROCESADO_1024x708/aptos2019/train_images",
+  "images_root": "dataset/aptos2019/train_images",
   "csv": "train.csv",
   "n_labels": 3662,
   "n_images": 3309,

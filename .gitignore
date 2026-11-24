@@ -15,6 +15,10 @@
 /results/*
 !/results/tables/
 !/results/disc_validation/
+# Error galleries contain retinal images from Kaggle datasets (EyePACS, APTOS):
+# not redistributed in this repository; regenerate with
+# scripts/validate_disc_heuristic.py --gallery (kept locally / supplementary).
+/results/**/*.png
 *.zip
 *.tar
 *.tar.gz
@@ -53,6 +57,7 @@ pretrained_models_cache/
 **/pretrained_models_cache/
 .cache/
 **/.cache/
+.pytest_cache/
 
 # W&B
 wandb/
