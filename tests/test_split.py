@@ -82,3 +82,19 @@ def test_assign_splits_never_shares_groups():
     s = assign_splits(toy, seed=42)
     assert (toy.assign(s=s).groupby("patient_id")["s"].nunique() == 1).all()
     assert set(s) == {"train", "val", "test"}
+
+
+@needs_manifest
+def test_fused_manifest_keeps_the_main_split_of_every_patient():
+    """Audit v2 N2: the sensitivity manifest must not move main val/test patients into its train."""
+    m = pd.read_csv(MANIFESTS["eyepacs"], dtype={"patient_id": str})
+    f = pd.read_csv(MANIFESTS["fused"], dtype={"patient_id": str})
+    main_split = m.groupby("patient_id")["split"].first()
+    shared = f[f["patient_id"].isin(main_split.index)]
+    assert (shared["split"].values == shared["patient_id"].map(main_split).values).all()
+    held_out = set(m.loc[m["split"] != "train", "sha1"])
+    assert not held_out & set(f.loc[f["split"] == "train", "sha1"])
+    held_out_p = set(m.loc[m["split"] != "train", "patient_id"])
+    assert not held_out_p & set(f.loc[f["split"] == "train", "patient_id"])
+    test_p = set(m.loc[m["split"] == "test", "patient_id"])
+    assert not test_p & set(f.loc[f["split"] != "test", "patient_id"])

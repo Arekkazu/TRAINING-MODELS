@@ -11,7 +11,8 @@ Steps
  2. remove exact duplicates (sha1): same grade -> keep one (EyePACS first),
     conflicting grades -> drop all copies;
  3. sample ``--per-class`` images per grade (seed 42);
- 4. patient-grouped, grade-stratified 70/15/15 split with
+ 4. patient-grouped, grade-stratified 70/15/15 split (with --anchor-manifest, patients
+    already in that manifest keep their split and only the new ones are split) with
     ``StratifiedGroupKFold(n_splits=20)``: folds 0-2 -> test, 3-5 -> val, rest -> train;
  5. optic-disc side (``disc_side``, used to place the prior): from the image
     heuristic ``estimate_disc_side`` for every image (default), or from the
@@ -168,6 +169,9 @@ def main(argv=None):
     ap.add_argument("--per-class", type=int, default=708)
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--sources", nargs="+", default=["eyepacs", "aptos"], choices=["eyepacs", "aptos"])
+    ap.add_argument("--anchor-manifest", default=None,
+                    help="keep the split of every patient already in this manifest (e.g. build the fused "
+                         "sensitivity manifest anchored on data/manifest.csv); only new patients are split")
     ap.add_argument("--disc-side-from", default="heuristic", choices=["heuristic", "laterality"],
                     help="EyePACS disc side: image heuristic (default) or file-name laterality")
     args = ap.parse_args(argv)
@@ -215,7 +219,19 @@ def main(argv=None):
         df["disc_side"] = df["disc_side_heuristic"]
     df["eye_estimated"] = np.where(is_ep, df["eye"], df["disc_side_heuristic"])
 
-    df["split"] = assign_splits(df, args.seed)
+    if args.anchor_manifest:
+        anchor = pd.read_csv(ROOT / args.anchor_manifest, dtype={"patient_id": str})
+        a_split = anchor.groupby("patient_id")["split"].first()
+        assert (anchor.groupby("patient_id")["split"].nunique() == 1).all()
+        anchored = df["patient_id"].isin(a_split.index)
+        df["split"] = df["patient_id"].map(a_split)
+        free = df.loc[~anchored]
+        if len(free):
+            df.loc[~anchored, "split"] = assign_splits(free, args.seed).values
+        print(f"[anchor] {int(anchored.sum())} images keep the split of {args.anchor_manifest}; "
+              f"{int((~anchored).sum())} new images ({free['patient_id'].nunique()} patients) split 70/15/15")
+    else:
+        df["split"] = assign_splits(df, args.seed)
 
     # ---- integrity checks ----
     assert not df["image_id"].str.contains("_aug", case=False).any()
