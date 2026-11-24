@@ -1,0 +1,12 @@
+# Baseline: DRFNetBaseline (ResNet-34), no attention.
+name: DRFNetBaseline
+pretrained: true
+use_attention: false
+use_prior_injection: false
+prior_type: anatomical        # unused by the model
+attention_blocks: null
+alpha0: 0.5
+gamma0: 0.8
+dropout: 0.4
+reduction: 16
+hidden_dim: 256

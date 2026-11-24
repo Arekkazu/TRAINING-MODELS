@@ -1,0 +1,12 @@
+# Baseline: CSANetSmall (EfficientNet-B0). Same protocol as CSANetMedical.
+name: CSANetSmall
+pretrained: true
+use_attention: true
+use_prior_injection: true
+prior_type: anatomical
+attention_blocks: [3,6,9]
+alpha0: 0.5
+gamma0: 0.8
+dropout: 0.4
+reduction: 16
+hidden_dim: 512

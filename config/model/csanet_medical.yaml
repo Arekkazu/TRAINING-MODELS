@@ -1,0 +1,12 @@
+# Proposed model: EfficientNet-B3 (ImageNet) + anatomical attention.
+name: CSANetMedical
+pretrained: true
+use_attention: true
+use_prior_injection: true
+prior_type: anatomical        # anatomical | centered_gaussian | uniform | mirrored
+attention_blocks: [4, 9, 14]  # flat block index: 0 stem, 1-26 MBConv, 27 head (see csanet_medical.py)
+alpha0: 0.5                   # pre-search default; BO: U(0.1, 0.9)
+gamma0: 0.8                   # pre-search default; BO: U(0.3, 0.95)
+dropout: 0.4                  # pre-search default; BO: U(0.2, 0.6)
+reduction: 16
+hidden_dim: 512

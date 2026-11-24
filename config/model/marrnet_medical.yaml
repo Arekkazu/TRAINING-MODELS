@@ -1,0 +1,12 @@
+# Baseline: MARRNetMedical (EfficientNet-B2). Same protocol as CSANetMedical.
+name: MARRNetMedical
+pretrained: true
+use_attention: true
+use_prior_injection: true
+prior_type: anatomical
+attention_blocks: [2,4,5]
+alpha0: 0.5
+gamma0: 0.8
+dropout: 0.4
+reduction: 16
+hidden_dim: 512

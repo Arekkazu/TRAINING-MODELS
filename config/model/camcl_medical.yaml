@@ -1,0 +1,12 @@
+# Baseline: CAMCLMedical (DenseNet-121). Same protocol as CSANetMedical.
+name: CAMCLMedical
+pretrained: true
+use_attention: true
+use_prior_injection: true
+prior_type: anatomical
+attention_blocks: null
+alpha0: 0.5
+gamma0: 0.8
+dropout: 0.4
+reduction: 16
+hidden_dim: 512

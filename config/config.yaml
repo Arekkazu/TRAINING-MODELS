@@ -1,7 +1,88 @@
-# config/config.yaml
+# Single source of truth for the revised experiments.
+# Every value cited in the manuscript must be read from this file (or from the
+# config_resolved.yaml saved with each experiment). Override from the CLI, e.g.
+#   python scripts/train.py model=efficientnet_b3_plain seed=43
+#   python scripts/train.py model.use_prior_injection=false loss.lambda_att=0
 defaults:
-  - dataset # Incluye config/dataset.yaml
-  - training # Incluye config/training.yaml
+  - model: csanet_medical
+  - _self_
+
+seed: 42
+exp_id: ${model.name}_s${seed}      # results go to ${paths.results_dir}/${exp_id}/
+hparams_file: null                  # optional YAML from the Bayesian search (best_params.yaml)
+
+paths:                              # relative to the repository root
+  data_root: dataset/fused_dataset
+  manifest: data/manifest.csv
+  norm_stats: data/norm_stats.json
+  cache_dir: data/cache
+  results_dir: results
+
+data:
+  image_size: [512, 736]            # [H, W]; aspect ~708:1024, multiple of 32. Used everywhere.
+  num_classes: 5
+  fov_crop: true                    # crop black border to the field of view before resizing
+  use_cache: true                   # read data/cache/<H>x<W>/ if prepared (scripts/prepare_dataset.py)
+  num_workers: 4
+  max_per_class: null               # smoke tests only: subsample N images per grade and split
+
+augmentation:                       # train split only; no flips
+  enabled: true
+  rotate_limit: 8.0                 # degrees, U(-8, 8)
+  scale_min: 0.9
+  scale_max: 1.1
+  brightness_limit: 0.1             # additive, [0,1] intensity units
+  noise_std_min: 0.01               # Gaussian noise sigma ~ U(0.01, 0.03), [0,1] units
+  noise_std_max: 0.03
+
+prior:                              # anatomical prior P; sigmas as fractions of the image diagonal
+  sigma_macula_frac: 0.06426        # = 80 px at 1024x708 (diag 1244.9 px)
+  sigma_disc_frac: 0.04820          # = 60 px at 1024x708
+  vessel_radial_sigma_frac: 0.41128 # = 512 px at 1024x708
+  vessel_branches: 8
+  vessel_angular_width: 0.1         # rad
+  disc_x_frac: 0.75                 # disc at 0.75 W (disc right) or 0.25 W (disc left), y = H/2
+  w_disc: 0.8
+  w_vessels: 0.6
+  centered_sigma_frac: 0.20         # prior_type=centered_gaussian
+
+loss:
+  label_smoothing: 0.1
+  class_weights: null               # balanced training set: no class re-weighting
+  use_alignment_loss: true
+  lambda_att: 0.1                   # pre-search default; replace with the BO optimum (hparams_file)
+
+train:
+  epochs: 100
+  batch_size: 8
+  accumulate_grad_batches: 1
+  optimizer: adamw
+  lr: 1.0e-4                        # pre-search default; BO: logU(1e-5, 1e-3)
+  weight_decay: 1.0e-4              # pre-search default; BO: logU(1e-6, 1e-2)
+  scheduler: cosine                 # CosineAnnealingLR, T_max = epochs
+  eta_min: 0.0
+  early_stopping_patience: 10
+  monitor: val_ce                   # validation cross-entropy (comparable across lambda_att)
+  amp: true
+  grad_clip: 1.0
+  deterministic: true
+  max_train_batches: null           # cap per epoch (BO short trials / smoke)
+  max_val_batches: null
+  device: auto                      # auto | cuda | cpu
+
 eval:
-  checkpoint_path: "./experiments/exp_AGCNNMedical_safe_fixed/checkpoints/last.ckpt" # Ruta por defecto, se puede sobrescribir
-  # Puedes añadir otras configuraciones específicas de evaluación aquí si es necesario
+  splits: [val, test]
+  batch_size: 16
+  checkpoint: null                  # default: ${paths.results_dir}/${exp_id}/best.ckpt
+
+optuna:
+  n_trials: 50
+  sampler_seed: 42
+  epochs_per_trial: 10
+  max_train_batches: null
+  max_val_batches: null
+  pruner_startup_trials: 5
+  pruner_warmup_epochs: 3
+  study_name: bo_${model.name}
+  out_dir: ${paths.results_dir}/bo_${model.name}
+
