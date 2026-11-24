@@ -15,6 +15,14 @@ Prior types:
 * ``mirrored``          same map with the disc on the WRONG side (specificity control).
 * ``centered_gaussian`` one generic Gaussian centred in the image.
 * ``uniform``           constant map of ones (no spatial information).
+
+Low-confidence disc side (``prior.low_confidence``): images whose heuristic
+disc confidence is below ``prior.low_confidence_threshold`` can use
+* ``centered``   the macula-only map (disc side "center": the macula Gaussian,
+                 no disc and no vessels), symmetric left/right;
+* ``laterality`` the file-name laterality (EyePACS ``eye``); images without a
+                 known eye (APTOS) fall back to ``centered``;
+* ``none``       (default) always the heuristic side.
 """
 
 from __future__ import annotations
@@ -28,6 +36,8 @@ from .prior_fusion import combine_anatomical_priors, gaussian_2d, vascular_patte
 
 PRIOR_TYPES = ("anatomical", "centered_gaussian", "uniform", "mirrored")
 DISC_SIDES = ("left", "right")
+PRIOR_KEYS = ("left", "right", "center")  # "center": low-confidence, no disc
+LOW_CONFIDENCE_MODES = ("none", "centered", "laterality")
 
 _REF_DIAG = math.hypot(1024.0, 708.0)
 
@@ -79,7 +89,14 @@ def anatomical_prior(height: int, width: int, disc_side: str,
 
 def build_prior(prior_type: str, height: int, width: int, disc_side: str = "right",
                 params: PriorParams = PriorParams()) -> np.ndarray:
-    """Return the prior map (H, W) float32 in [0, 1] for one image."""
+    """Return the prior map (H, W) float32 in [0, 1] for one image.
+
+    ``disc_side="center"`` (low-confidence images) gives the macula-only map for
+    the anatomical and mirrored types; the control types ignore the side."""
+    if disc_side == "center" and prior_type in ("anatomical", "mirrored"):
+        diag = math.hypot(height, width)
+        return gaussian_2d(height, width, width / 2.0 - 0.5, height / 2.0 - 0.5,
+                           params.sigma_macula_frac * diag)
     if prior_type == "anatomical":
         return anatomical_prior(height, width, disc_side, params)
     if prior_type == "mirrored":
@@ -95,14 +112,26 @@ def build_prior(prior_type: str, height: int, width: int, disc_side: str = "righ
 
 
 class PriorBank:
-    """Caches the (at most two) prior maps needed for a given type and size."""
+    """Caches the (at most three) prior maps needed for a given type and size."""
 
     def __init__(self, prior_type: str, height: int, width: int,
                  params: PriorParams = PriorParams()):
         if prior_type not in PRIOR_TYPES:
             raise ValueError(f"Unknown prior_type {prior_type!r}")
         self.prior_type = prior_type
-        self.maps = {s: build_prior(prior_type, height, width, s, params) for s in DISC_SIDES}
+        self.maps = {s: build_prior(prior_type, height, width, s, params) for s in PRIOR_KEYS}
 
     def __call__(self, disc_side: str) -> np.ndarray:
         return self.maps[disc_side]
+
+
+def resolve_prior_key(disc_side: str, confidence: float | None = None, eye: str | None = None,
+                      mode: str = "none", threshold: float = 0.1) -> str:
+    """Which prior map an image uses (left / right / center), see module docstring."""
+    if mode not in LOW_CONFIDENCE_MODES:
+        raise ValueError(f"low_confidence must be one of {LOW_CONFIDENCE_MODES}, got {mode!r}")
+    if mode == "none" or confidence is None or confidence != confidence or confidence >= threshold:
+        return disc_side
+    if mode == "laterality" and eye in DISC_SIDES:
+        return eye
+    return "center"

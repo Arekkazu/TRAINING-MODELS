@@ -92,3 +92,43 @@ def test_cache_key_includes_fov_crop():
     a = cache_path("c", (512, 736), "img", True)
     b = cache_path("c", (512, 736), "img", False)
     assert a != b and a.parent.name == "512x736" and b.parent.name == "512x736_nofov"
+
+
+def test_low_confidence_resolution():
+    from src.anatomical_maps import resolve_prior_key
+    assert resolve_prior_key("left", 0.05, "right", "none", 0.1) == "left"
+    assert resolve_prior_key("left", 0.50, "right", "centered", 0.1) == "left"
+    assert resolve_prior_key("left", 0.05, "right", "centered", 0.1) == "center"
+    assert resolve_prior_key("left", 0.05, "right", "laterality", 0.1) == "right"
+    assert resolve_prior_key("left", 0.05, "unknown", "laterality", 0.1) == "center"
+    with pytest.raises(ValueError):
+        resolve_prior_key("left", 0.05, "right", "bogus", 0.1)
+
+
+def test_center_prior_is_symmetric_macula_only():
+    c = build_prior("anatomical", H, W, "center")
+    np.testing.assert_allclose(c, c[:, ::-1], atol=1e-6)
+    y, x = np.unravel_index(np.argmax(c), c.shape)
+    assert abs(x - (W / 2 - 0.5)) <= 1 and abs(y - (H / 2 - 0.5)) <= 1
+    np.testing.assert_allclose(build_prior("mirrored", H, W, "center"), c)
+    np.testing.assert_allclose(build_prior("uniform", H, W, "center"), 1.0)
+
+
+def test_dataset_uses_low_confidence_prior(tmp_path):
+    import pandas as pd
+    from src.data.dataset import RetinaDataset
+    from src.data.io import write_png
+    rows = []
+    for i, (side, conf, eye) in enumerate([("left", 0.9, "right"), ("left", 0.01, "right"),
+                                           ("right", 0.01, "unknown")]):
+        img = np.zeros((40, 60, 3), np.uint8)
+        img[5:35, 10:50] = 120
+        write_png(tmp_path / f"im{i}.png", img)
+        rows.append(dict(image_id=f"im{i}", rel_path=f"im{i}.png", disc_side=side, disc_confidence=conf,
+                         eye=eye, grade=0, patient_id=f"p{i}", source="eyepacs"))
+    df = pd.DataFrame(rows)
+    ds = RetinaDataset(df, tmp_path, (H, W), low_confidence="laterality", low_confidence_threshold=0.1)
+    assert ds.prior_keys == ["left", "right", "center"]
+    np.testing.assert_allclose(ds[1]["prior"][0].numpy(), build_prior("anatomical", H, W, "right"))
+    ds2 = RetinaDataset(df, tmp_path, (H, W))
+    assert ds2.prior_keys == ["left", "left", "right"]
