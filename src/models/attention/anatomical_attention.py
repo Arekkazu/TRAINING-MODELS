@@ -7,6 +7,10 @@
     A    = M                                   otherwise
     F_out = F + Conv1x1(F ⊙ A)
 
+Channel widths: the channel branch uses C/r hidden units (r = reduction = 16,
+at least 1); the spatial branch uses max(8, C/r) channels (capped at C), so the
+first attention point of CSANetMedical (32 channels) gets 8 instead of 2.
+
 alpha and gamma are learnable scalars initialised to alpha0 / gamma0 and clipped
 to [0, 1] in the forward pass so that A stays a convex combination.
 P is resized (bilinear) to the feature resolution.
@@ -21,20 +25,22 @@ import torch.nn.functional as F
 
 class AnatomicalAttentionModule(nn.Module):
     def __init__(self, in_channels: int, reduction: int = 16, alpha0: float = 0.5,
-                 gamma0: float = 0.8, use_prior_injection: bool = True):
+                 gamma0: float = 0.8, use_prior_injection: bool = True,
+                 min_spatial_channels: int = 8):
         super().__init__()
         self.use_prior_injection = bool(use_prior_injection)
         self.alpha = nn.Parameter(torch.tensor(float(alpha0)))
         self.gamma = nn.Parameter(torch.tensor(float(gamma0)))
         red = max(1, in_channels // reduction)
+        red_s = min(in_channels, max(int(min_spatial_channels), in_channels // reduction))
 
         # spatial branch
         self.sa = nn.Sequential(
-            nn.Conv2d(in_channels, red, 1, bias=True),
-            nn.BatchNorm2d(red),
+            nn.Conv2d(in_channels, red_s, 1, bias=True),
+            nn.BatchNorm2d(red_s),
             nn.ReLU(inplace=False),
-            nn.Conv2d(red, red, 3, padding=1, groups=red, bias=True),
-            nn.BatchNorm2d(red),
+            nn.Conv2d(red_s, red_s, 3, padding=1, groups=red_s, bias=True),
+            nn.BatchNorm2d(red_s),
             nn.Sigmoid(),
         )
         # channel branch

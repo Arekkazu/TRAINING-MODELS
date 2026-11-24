@@ -8,5 +8,5 @@ attention_blocks: [4, 9, 14]  # flat block index: 0 stem, 1-26 MBConv, 27 head (
 alpha0: 0.5                   # pre-search default; BO: U(0.1, 0.9)
 gamma0: 0.8                   # pre-search default; BO: U(0.3, 0.95)
 dropout: 0.4                  # pre-search default; BO: U(0.2, 0.6)
-reduction: 16
+reduction: 16                 # channel branch C/16; spatial branch max(8, C/16) channels
 hidden_dim: 512

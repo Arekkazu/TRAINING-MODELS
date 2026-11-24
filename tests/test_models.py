@@ -82,3 +82,11 @@ def test_attention_equation():
     with torch.no_grad():
         _, att2 = mod2(f, None)
     assert torch.allclose(att2, m, atol=1e-6)
+
+
+def test_spatial_branch_minimum_channels():
+    m = AnatomicalAttentionModule(32, reduction=16)
+    assert m.sa[0].out_channels == 8          # max(8, 32 // 16)
+    assert m.ca[2].out_features == 2          # channel branch keeps C // r
+    assert AnatomicalAttentionModule(256, 16).sa[0].out_channels == 16
+    assert AnatomicalAttentionModule(4, 16).sa[0].out_channels == 4  # capped at C
