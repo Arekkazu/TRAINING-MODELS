@@ -1,171 +1,76 @@
-# src/training/loss_functions.py
+"""Training loss.
 
+    L = CE_eps(logits, y; w) + lambda_att * (1/M) * sum_m (1 - Dice(Abar_m, P_m))
 
-# CONFIGURACIÓN AUTOMÁTICA OFFLINE - NO BORRAR
-import os
-from pathlib import Path
+* CE with label smoothing eps (default 0.1); class weights w are ``None`` by
+  default (the training set is physically balanced).
+* Abar_m = channel mean of attention map m, P_m = prior resized (bilinear) to
+  the resolution of map m. Soft Dice is computed per sample and averaged over
+  the batch, in float32.
+* The alignment term is added only when ``use_alignment_loss`` is True; with
+  ``use_alignment_loss=False`` or ``lambda_att=0`` the loss is exactly CE.
+  The alignment term is still reported (detached) for logging when maps exist.
+"""
 
+from __future__ import annotations
 
-def setup_offline_cache():
-    """Configurar cache offline para modelos preentrenados"""
-    cache_dir = Path(__file__).parent.absolute() / "pretrained_models_cache"
-    cache_dir.mkdir(exist_ok=True)
-
-    # Configurar variables de entorno para usar cache local
-    os.environ["TORCH_HOME"] = str(cache_dir)
-    os.environ["TORCHVISION_CACHE_DIR"] = str(cache_dir)
-    os.environ["HF_HUB_OFFLINE"] = "1"
-    os.environ["TRANSFORMERS_OFFLINE"] = "1"
-
-    print(f"🔒 Cache offline configurado: {cache_dir}")
-    return cache_dir
-
-
-# Configurar cache offline ANTES de importar PyTorch
-setup_offline_cache()
-# FIN CONFIGURACIÓN OFFLINE
-
+from typing import Mapping, Sequence
 
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
 
-def dice_loss(pred, target, smooth=1e-6):
-    """
-    Calcula la Dice Loss para alinear atención con anatomía.
-    pred: [B, C, H, W] o [B, H, W] - Mapa de atención
-    target: [B, 1, H, W] o [B, H, W] - Mapa anatómico
-    NOTA: Se asume que target tiene 1 canal o la misma cantidad de canales que pred.
-    Si pred tiene C>1 canales y target tiene 1 canal, se promedia pred por canales.
-    """
-    # Si pred tiene más de 1 canal y target tiene 1 canal, promediar pred
-    if pred.dim() == target.dim() and pred.shape[1] > 1 and target.shape[1] == 1:
-        # Promediar canales de pred -> [B, C, H, W] -> [B, 1, H, W]
-        pred = torch.mean(pred, dim=1, keepdim=True)  # [B, 1, H, W]
-    elif pred.dim() == target.dim() and pred.shape[1] == 1 and target.shape[1] == 1:
-        # Ambos tienen 1 canal, está bien
-        pass
-    elif pred.dim() == target.dim() and pred.shape[1:] == target.shape[1:]:
-        # Mismas dimensiones espaciales y número de canales
-        pass
-    elif (
-        pred.dim() == target.dim() - 1 and pred.shape[1:] == target.shape[1:]
-    ):  # pred [B, H, W], target [B, 1, H, W] o [B, C, H, W]
-        # pred no tiene dim de canal, target sí. Expandir pred.
-        pred = pred.unsqueeze(1)  # [B, 1, H, W]
-    elif (
-        target.dim() == pred.dim() - 1 and target.shape[1:] == pred.shape[1:]
-    ):  # target [B, H, W], pred [B, 1, H, W] o [B, C, H, W]
-        # target no tiene dim de canal, pred sí. Expandir target.
-        target = target.unsqueeze(1)  # [B, 1, H, W]
-    else:
-        # Dimensiones no compatibles
-        raise ValueError(
-            f"Dimensiones incompatibles para Dice Loss: pred {pred.shape}, target {target.shape}"
-        )
+def soft_dice(pred: torch.Tensor, target: torch.Tensor, eps: float = 1e-6) -> torch.Tensor:
+    """Per-sample soft Dice between [B,1,h,w] maps in [0,1]. Returns [B]."""
+    p = pred.float().flatten(1)
+    t = target.float().flatten(1)
+    inter = (p * t).sum(1)
+    return (2.0 * inter + eps) / (p.sum(1) + t.sum(1) + eps)
 
-    # Asegurar que ambas tengan la misma forma
-    if pred.shape != target.shape:
-        # Intentar redimensionar target para que coincida con pred (si target tiene 1 canal)
-        if (
-            target.shape[1] == 1
-            and pred.shape[0] == target.shape[0]
-            and pred.shape[2:] == target.shape[2:]
-        ):
-            target = target.expand_as(
-                pred
-            )  # [B, 1, H, W] -> [B, C, H, W] o [B, 1, H, W] -> [B, 1, H, W]
-        elif (
-            pred.shape[1] == 1
-            and pred.shape[0] == target.shape[0]
-            and pred.shape[2:] == target.shape[2:]
-        ):
-            pred = pred.expand_as(
-                target
-            )  # [B, 1, H, W] -> [B, C, H, W] o [B, 1, H, W] -> [B, 1, H, W]
-        else:
-            raise ValueError(
-                f"Dimensiones no se pueden hacer compatibles para Dice Loss: pred {pred.shape}, target {target.shape}"
-            )
 
-    # Ahora pred y target deben tener la misma forma
-    # Clamp values para evitar valores extremos
-    pred = torch.clamp(pred, 0.0, 1.0)
-    target = torch.clamp(target, 0.0, 1.0)
-
-    pred_flat = pred.contiguous().view(-1)
-    target_flat = target.contiguous().view(-1)
-
-    intersection = (pred_flat * target_flat).sum()
-    union = pred_flat.sum() + target_flat.sum()
-
-    dice = (2.0 * intersection + smooth) / (union + smooth)
-    loss = 1.0 - dice
-
-    # Verificar si hay NaN/Inf en dice loss
-    if torch.isnan(loss) or torch.isinf(loss):
-        return torch.tensor(0.0, device=pred.device, dtype=pred.dtype)
-
-    return loss  # Devolvemos 1 - Dice para minimizar
+def alignment_loss(attention_maps: Mapping[str, torch.Tensor], prior: torch.Tensor) -> torch.Tensor:
+    """(1/M) sum_m mean_batch(1 - Dice(mean_c A_m, P_m))."""
+    terms = []
+    for att in attention_maps.values():
+        a_bar = att.float().mean(dim=1, keepdim=True).clamp(0.0, 1.0)
+        p = F.interpolate(prior.float(), size=att.shape[2:], mode="bilinear", align_corners=False)
+        terms.append((1.0 - soft_dice(a_bar, p.clamp(0.0, 1.0))).mean())
+    return torch.stack(terms).mean()
 
 
 class TotalLoss(nn.Module):
-    """
-    Combinación de pérdida de clasificación y pérdida de atención anatómica.
-    L_total = L_cls + λ_att * L_att
-    """
-
-    def __init__(self, class_weights=None, lambda_attention=0.05, label_smoothing=0.1):
+    def __init__(self, label_smoothing: float = 0.1, class_weights: Sequence[float] | None = None,
+                 use_alignment_loss: bool = True, lambda_att: float = 0.1):
         super().__init__()
-        self.lambda_attention = lambda_attention
-        self.class_weights = class_weights
-        self.cls_loss_fn = nn.CrossEntropyLoss(
-            weight=torch.tensor(class_weights, dtype=torch.float32)
-            if class_weights is not None
-            else None,
-            label_smoothing=label_smoothing,
-        )
-        self.att_loss_fn = dice_loss
+        self.use_alignment_loss = bool(use_alignment_loss)
+        self.lambda_att = float(lambda_att)
+        w = torch.tensor(list(class_weights), dtype=torch.float32) if class_weights is not None else None
+        self.register_buffer("class_weights", w, persistent=False)
+        self.label_smoothing = float(label_smoothing)
 
-    def forward(self, y_pred, y_true, attention_maps=None, anatomical_priors=None):
-        # Pérdida de clasificación con verificación de estabilidad
-        L_cls = self.cls_loss_fn(y_pred, y_true)
+    def forward(self, logits: torch.Tensor, target: torch.Tensor,
+                attention_maps: Mapping[str, torch.Tensor] | None = None,
+                prior: torch.Tensor | None = None) -> dict[str, torch.Tensor]:
+        ce = F.cross_entropy(logits.float(), target, weight=self.class_weights,
+                             label_smoothing=self.label_smoothing)
+        has_maps = bool(attention_maps) and prior is not None
+        if self.use_alignment_loss:
+            if not has_maps:
+                raise ValueError("use_alignment_loss=True requires attention maps and a prior")
+            att = alignment_loss(attention_maps, prior)
+            total = ce + self.lambda_att * att
+        else:
+            with torch.no_grad():
+                att = alignment_loss(attention_maps, prior) if has_maps else torch.zeros((), device=ce.device)
+            total = ce
+        return {"total": total, "ce": ce, "att": att.detach()}
 
-        # Verificar si hay NaN/Inf en la pérdida de clasificación
-        if torch.isnan(L_cls) or torch.isinf(L_cls):
-            print("WARNING: NaN/Inf detected in classification loss")
-            L_cls = torch.tensor(0.0, device=y_pred.device, dtype=y_pred.dtype)
 
-        # Pérdida de atención (si se proporcionan los mapas y priors)
-        L_att = torch.tensor(0.0, dtype=torch.float32, device=y_pred.device)
-        if (
-            attention_maps is not None
-            and anatomical_priors is not None
-            and len(attention_maps) > 0
-        ):
-            num_att_maps = 0
-            for (
-                att_map
-            ) in attention_maps.values():  # Iterar solo sobre los mapas de atención
-                # Redimensionar prior anatómico para que coincida con la resolución de este mapa de atención
-                # anatomical_priors: [B, 1, H_prior, W_prior]
-                # att_map: [B, C_att, H_att, W_att]
-                resized_prior = F.interpolate(
-                    anatomical_priors,  # Usar el tensor completo
-                    size=att_map.shape[2:],  # Tomar H_att, W_att del mapa de atención
-                    mode="bilinear",
-                    align_corners=False,
-                )
-                # resized_prior ahora es [B, 1, H_att, W_att]
-                # att_map es [B, C_att, H_att, W_att]
-                # Dice Loss espera que ambas tengan la misma forma o maneje la diferencia de canales
-                L_att += self.att_loss_fn(att_map, resized_prior)
-                num_att_maps += 1
-            if num_att_maps > 0:
-                L_att = L_att / num_att_maps  # Promedio sobre los mapas de atención
-
-        # Pérdida total
-        L_total = L_cls + self.lambda_attention * L_att
-
-        return L_total, L_cls, L_att
+def build_loss(loss_cfg: Mapping) -> TotalLoss:
+    return TotalLoss(
+        label_smoothing=loss_cfg.get("label_smoothing", 0.1),
+        class_weights=loss_cfg.get("class_weights", None),
+        use_alignment_loss=loss_cfg.get("use_alignment_loss", True),
+        lambda_att=loss_cfg.get("lambda_att", 0.1),
+    )
