@@ -90,3 +90,16 @@ def test_spatial_branch_minimum_channels():
     assert m.ca[2].out_features == 2          # channel branch keeps C // r
     assert AnatomicalAttentionModule(256, 16).sa[0].out_channels == 16
     assert AnatomicalAttentionModule(4, 16).sa[0].out_channels == 4  # capped at C
+
+
+@pytest.mark.parametrize("name", list_models())
+def test_forward_at_final_resolution_708x1024(name):
+    """708 is not a multiple of 32: every backbone and the attention must accept it unpadded."""
+    m = build_model({"name": name, "pretrained": False}, 5).eval()
+    x = torch.randn(1, 3, 708, 1024)
+    p = torch.rand(1, 1, 708, 1024)
+    with torch.no_grad():
+        logits, maps = m(x, p)
+    assert logits.shape == (1, 5) and torch.isfinite(logits).all()
+    for a in maps.values():
+        assert a.shape[0] == 1 and a.shape[2] > 0 and a.shape[3] > 0
