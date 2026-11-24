@@ -8,8 +8,9 @@
 Each model uses ITS OWN Bayesian-search result
 ``results/bo_<ModelName>/best_params_<ModelName>.yaml`` (``optimize_hyperparams.py
 --model <group>``, identical budget for every model). A model without that file
-is refused unless --allow-missing-bo (then it trains with pre-search defaults
-and the run is labelled ``<ModelName>_nobo_s<seed>``).
+is SKIPPED and reported at the end (exit code != 0) while the other models still
+run, unless --allow-missing-bo (then it trains with pre-search defaults and the
+run is labelled ``<ModelName>_nobo_s<seed>``).
 
 --prior-mode same (default, author decision): models with attention get the same
   prior injection + alignment loss as the proposed model; ``off``: attention
@@ -29,13 +30,15 @@ from src.training.protocol import BASELINES, MODELS, baseline_overrides, best_pa
 
 def build_jobs(seeds, models, prior_mode="same", dataset="eyepacs", results_dir="results",
                allow_missing_bo=False, root=_bootstrap.ROOT):
-    jobs, missing = [], []
+    """Returns (jobs, skipped) where skipped lists the missing best_params files."""
+    jobs, skipped = [], []
     for m in models:
         name = MODELS[m]
         hp = best_params_path(name, results_dir)
         has_bo = (root / hp).exists()
-        if not has_bo:
-            missing.append(hp)
+        if not has_bo and not allow_missing_bo:
+            skipped.append(hp)
+            continue
         for seed in seeds:
             ov = [f"model={m}", f"seed={seed}", f"dataset={dataset}", *baseline_overrides(m, prior_mode)]
             label = name
@@ -44,10 +47,7 @@ def build_jobs(seeds, models, prior_mode="same", dataset="eyepacs", results_dir=
             else:
                 label = f"{name}_nobo"
             jobs.append((f"{exp_prefix(dataset)}{label}_s{seed}", ov))
-    if missing and not allow_missing_bo:
-        raise SystemExit("missing per-model Bayesian-search results (run optimize_hyperparams.py --model ...):\n  "
-                         + "\n  ".join(missing))
-    return jobs
+    return jobs, skipped
 
 
 def main(argv=None):
@@ -62,9 +62,12 @@ def main(argv=None):
     ap.add_argument("--force", action="store_true")
     args, extra = ap.parse_known_args(sys.argv[1:] if argv is None else argv)
     extra = [e for e in extra if e != "--"]
-    jobs = build_jobs(args.seeds, args.models, args.prior_mode, args.dataset, args.results_dir,
-                      args.allow_missing_bo)
-    raise SystemExit(run_all(jobs, args.results_dir, args.dry_run, args.force, extra, "baseline_runs.csv"))
+    jobs, skipped = build_jobs(args.seeds, args.models, args.prior_mode, args.dataset, args.results_dir,
+                               args.allow_missing_bo)
+    failures = run_all(jobs, args.results_dir, args.dry_run, args.force, extra, "baseline_runs.csv")
+    for hp in skipped:
+        print(f"[skipped] missing Bayesian-search result {hp} (run optimize_hyperparams.py --model ...)")
+    raise SystemExit(failures + len(skipped))
 
 
 if __name__ == "__main__":

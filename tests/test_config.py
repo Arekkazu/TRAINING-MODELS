@@ -107,14 +107,16 @@ def test_final_resolution_and_effective_batch():
 
 def test_baselines_require_their_own_bo(tmp_path):
     from run_baselines import build_jobs
-    with pytest.raises(SystemExit):
-        build_jobs([42], ["agcnn_medical"], root=tmp_path)
-    jobs = build_jobs([42], ["agcnn_medical"], root=tmp_path, allow_missing_bo=True)
-    assert jobs[0][0] == "AGCNNMedical_nobo_s42"
     hp = tmp_path / "results" / "bo_AGCNNMedical" / "best_params_AGCNNMedical.yaml"
     hp.parent.mkdir(parents=True)
-    hp.write_text("params: {train.lr: 0.001}\n")
-    (exp_id, ov), = build_jobs([42], ["agcnn_medical"], dataset="fused", root=tmp_path)
+    hp.write_text("params: {train.lr: 0.001}")
+    # MARRNet has no BO result: skipped (and reported), AGCNN still runs
+    jobs, skipped = build_jobs([42], ["agcnn_medical", "marrnet_medical"], root=tmp_path)
+    assert [j[0] for j in jobs] == ["AGCNNMedical_s42"]
+    assert skipped == ["results/bo_MARRNetMedical/best_params_MARRNetMedical.yaml"]
+    jobs, skipped = build_jobs([42], ["marrnet_medical"], root=tmp_path, allow_missing_bo=True)
+    assert jobs[0][0] == "MARRNetMedical_nobo_s42" and skipped == []
+    (exp_id, ov), = build_jobs([42], ["agcnn_medical"], dataset="fused", root=tmp_path)[0]
     assert exp_id == "fused_AGCNNMedical_s42"
     assert "hparams_file=results/bo_AGCNNMedical/best_params_AGCNNMedical.yaml" in ov
     assert "dataset=fused" in ov and "loss.use_alignment_loss=true" in ov
