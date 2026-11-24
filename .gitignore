@@ -2,12 +2,19 @@
 # Ignore local-only artifacts (data, outputs, checkpoints, caches, envs).
 
 # --- Datasets / data (local only) ---
-data/
-dataset/
-datasets/
-**/data/
-**/dataset/
-**/datasets/
+# Root-level data/ holds the versioned split manifest and the train-only
+# normalisation statistics; everything else in it (image cache) stays local.
+# Do NOT use "**/data/": it would also ignore the src/data/ package.
+/data/*
+!/data/manifest.csv
+!/data/norm_stats.json
+!/data/split_summary.csv
+/dataset/
+/datasets/
+
+# --- Experiment results (local; only final tables are versioned) ---
+/results/*
+!/results/tables/
 *.zip
 *.tar
 *.tar.gz
