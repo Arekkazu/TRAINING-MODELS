@@ -1,0 +1,41 @@
+"""Run scripts/train.py in a subprocess for a list of (exp_id, overrides)."""
+from __future__ import annotations
+
+import csv
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def run_all(jobs, results_dir: str = "results", dry_run: bool = False, force: bool = False,
+            extra: list[str] | None = None, log_name: str = "runs_log.csv") -> int:
+    """jobs: list of (exp_id, [overrides]). Skips finished runs unless force."""
+    failures = 0
+    log_path = ROOT / results_dir / log_name
+    log_path.parent.mkdir(parents=True, exist_ok=True)
+    for exp_id, ov in jobs:
+        out = ROOT / results_dir / exp_id
+        cmd = [sys.executable, str(ROOT / "scripts" / "train.py"), f"exp_id={exp_id}",
+               f"paths.results_dir={results_dir}", *ov, *(extra or [])]
+        printable = " ".join(c if " " not in c else f'"{c}"' for c in cmd[1:])
+        if (out / "predictions_test.csv").exists() and not force:
+            print(f"[skip] {exp_id} (predictions_test.csv exists)")
+            continue
+        print(f"[run] python {printable}", flush=True)
+        if dry_run:
+            continue
+        t0 = time.time()
+        rc = subprocess.call(cmd, cwd=ROOT)
+        failures += rc != 0
+        new = not log_path.exists()
+        with open(log_path, "a", newline="", encoding="utf-8") as f:
+            w = csv.writer(f)
+            if new:
+                w.writerow(["exp_id", "return_code", "seconds", "command"])
+            w.writerow([exp_id, rc, round(time.time() - t0, 1), printable])
+        if rc != 0:
+            print(f"[fail] {exp_id} rc={rc}", flush=True)
+    return failures
