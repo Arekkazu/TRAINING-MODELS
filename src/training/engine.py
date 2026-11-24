@@ -141,6 +141,17 @@ def write_run_info(out_dir: Path, cfg: DictConfig, device: torch.device) -> None
     (out_dir / "env.txt").write_text(env_report(device), encoding="utf-8")
 
 
+def accumulation_steps(cfg) -> int:
+    """Gradient-accumulation steps so that batch_size * steps = effective_batch_size."""
+    eff = cfg.train.get("effective_batch_size")
+    bs = int(cfg.train.batch_size)
+    if eff:
+        if int(eff) % bs:
+            raise ValueError(f"train.effective_batch_size={eff} is not a multiple of train.batch_size={bs}")
+        return int(eff) // bs
+    return max(1, int(cfg.train.get("accumulate_grad_batches") or 1))
+
+
 def validate_cfg(cfg: DictConfig) -> DictConfig:
     """Make the mechanism flags consistent.
 
@@ -156,6 +167,7 @@ def validate_cfg(cfg: DictConfig) -> DictConfig:
                             m.name, ("loss." if node is l else "model.") + key)
                 warnings.warn(f"{m.name}: {key} forced to false (model.use_attention=false)")
                 node[key] = False
+    cfg.train.accumulate_grad_batches = accumulation_steps(cfg)  # recorded in config_resolved.yaml
     return cfg
 
 
@@ -176,7 +188,7 @@ def _autocast(device, enabled):
 
 def train_one_epoch(model, loader, loss_fn, optimizer, scaler, device, cfg) -> dict:
     model.train()
-    accum = max(1, int(cfg.train.accumulate_grad_batches))
+    accum = accumulation_steps(cfg)
     max_b = cfg.train.max_train_batches
     tot = {"total": 0.0, "ce": 0.0, "att": 0.0}
     n, correct = 0, 0
@@ -281,6 +293,21 @@ def evaluate_splits(cfg, model, loss_fn, device, out_dir: Path, splits=None) -> 
     return written
 
 
+def evaluate_external(cfg, model, loss_fn, device, out_dir: Path, manifest: Path, images_root: Path,
+                      name: str = "external") -> Path:
+    """predictions_<name>.csv for an external manifest (split column = ``external``)."""
+    df = pd.read_csv(manifest, dtype={"image_id": str, "patient_id": str})
+    df = df.sort_values(["grade", "image_id"]).reset_index(drop=True)
+    ds = build_dataset(cfg, "external", ROOT, train=False, df=df, data_root=images_root)
+    loader = make_loader(ds, cfg, False, int(cfg.eval.batch_size))
+    out = run_inference(model, loader, loss_fn, device, cfg)
+    pred = predictions_frame(ds, out, cfg, "external")
+    path = out_dir / f"predictions_{name}.csv"
+    pred.to_csv(path, index=False, lineterminator="\n")
+    log.info("[external] %d predictions -> %s (acc %.4f)", len(pred), path, accuracy(pred["grade"], pred["pred"]))
+    return path
+
+
 def run_training(cfg: DictConfig, trial=None, out_dir: Path | None = None,
                  predict: bool = True) -> dict[str, Any]:
     """Train one configuration. With ``trial`` (Optuna) report the monitored
@@ -302,6 +329,8 @@ def run_training(cfg: DictConfig, trial=None, out_dir: Path | None = None,
     train_loader = make_loader(train_ds, cfg, True, int(cfg.train.batch_size))
     val_loader = make_loader(val_ds, cfg, False, int(cfg.eval.batch_size))
     log.info("train=%d val=%d images, image_size=%s", len(train_ds), len(val_ds), list(cfg.data.image_size))
+    log.info("batch %d x accumulation %d = effective batch %d", int(cfg.train.batch_size),
+             accumulation_steps(cfg), int(cfg.train.batch_size) * accumulation_steps(cfg))
 
     model, loss_fn = build_everything(cfg, device)
     n_params = sum(p.numel() for p in model.parameters())
