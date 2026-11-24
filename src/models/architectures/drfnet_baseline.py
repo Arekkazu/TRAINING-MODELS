@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import torch
 import torch.nn as nn
-from torchvision.models import ResNet34_Weights, resnet34
+from ..weights import build_backbone
 
 from .common import PriorAwareModel, classifier_head
 
@@ -15,7 +15,7 @@ class DRFNetBaseline(PriorAwareModel):
     def __init__(self, num_classes: int = 5, pretrained: bool = True, dropout: float = 0.4,
                  hidden_dim: int = 256, **_ignored):
         super().__init__(use_attention=False, use_prior_injection=False)
-        net = resnet34(weights=ResNet34_Weights.DEFAULT if pretrained else None)
+        net = build_backbone("resnet34", pretrained)
         self.features = nn.Sequential(*list(net.children())[:-2])
         self.avgpool = nn.AdaptiveAvgPool2d(1)
         self.classifier = classifier_head(512, num_classes, dropout, hidden_dim)

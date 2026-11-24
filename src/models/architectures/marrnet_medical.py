@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import torch
 import torch.nn as nn
-from torchvision.models import EfficientNet_B2_Weights, efficientnet_b2
+from ..weights import build_backbone
 
 from ..attention.anatomical_attention import AnatomicalAttentionModule
 from .common import PriorAwareModel, classifier_head, infer_out_channels
@@ -23,7 +23,7 @@ class MARRNetMedical(PriorAwareModel):
                  dropout: float = 0.4, reduction: int = 16, hidden_dim: int = 512,
                  **_ignored):
         super().__init__(use_attention, use_prior_injection)
-        net = efficientnet_b2(weights=EfficientNet_B2_Weights.DEFAULT if pretrained else None)
+        net = build_backbone("efficientnet_b2", pretrained)
         self.features = net.features
         self.attention_stages = [int(i) for i in (attention_blocks or self.default_stages)]
         chans = infer_out_channels(list(self.features))

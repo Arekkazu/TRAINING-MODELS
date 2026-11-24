@@ -12,7 +12,7 @@ from __future__ import annotations
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
-from torchvision.models import ResNet50_Weights, resnet50
+from ..weights import build_backbone
 
 from ..attention.anatomical_attention import AnatomicalAttentionModule
 from .common import PriorAwareModel, classifier_head
@@ -24,7 +24,7 @@ class AGCNNMedical(PriorAwareModel):
                  alpha0: float = 0.5, gamma0: float = 0.8, dropout: float = 0.4,
                  reduction: int = 16, hidden_dim: int = 512, **_ignored):
         super().__init__(use_attention, use_prior_injection)
-        net = resnet50(weights=ResNet50_Weights.DEFAULT if pretrained else None)
+        net = build_backbone("resnet50", pretrained)
         self.stem = nn.Sequential(net.conv1, net.bn1, net.relu, net.maxpool)
         self.layer1, self.layer2, self.layer3, self.layer4 = net.layer1, net.layer2, net.layer3, net.layer4
         self.pyramid = {"layer1": 256, "layer2": 512, "layer3": 1024}

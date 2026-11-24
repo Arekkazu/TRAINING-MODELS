@@ -19,21 +19,13 @@ from __future__ import annotations
 
 import torch
 import torch.nn as nn
-from torchvision import models as tvm
-
 from ..attention.anatomical_attention import AnatomicalAttentionModule
+from ..weights import build_backbone
 from .common import PriorAwareModel, classifier_head, infer_out_channels
-
-_EFFNETS = {
-    "b0": (tvm.efficientnet_b0, tvm.EfficientNet_B0_Weights),
-    "b3": (tvm.efficientnet_b3, tvm.EfficientNet_B3_Weights),
-    "b5": (tvm.efficientnet_b5, tvm.EfficientNet_B5_Weights),
-}
 
 
 def flat_efficientnet_blocks(variant: str, pretrained: bool) -> list[nn.Module]:
-    builder, weights = _EFFNETS[variant]
-    net = builder(weights=weights.DEFAULT if pretrained else None)
+    net = build_backbone(f"efficientnet_{variant}", pretrained)
     feats = net.features
     blocks = [feats[0]]
     for stage in feats[1:-1]:

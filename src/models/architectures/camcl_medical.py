@@ -11,7 +11,7 @@ from __future__ import annotations
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
-from torchvision.models import DenseNet121_Weights, densenet121
+from ..weights import build_backbone
 
 from ..attention.anatomical_attention import AnatomicalAttentionModule
 from .common import PriorAwareModel, classifier_head
@@ -23,7 +23,7 @@ class CAMCLMedical(PriorAwareModel):
                  alpha0: float = 0.5, gamma0: float = 0.8, dropout: float = 0.4,
                  reduction: int = 16, hidden_dim: int = 512, **_ignored):
         super().__init__(use_attention, use_prior_injection)
-        net = densenet121(weights=DenseNet121_Weights.DEFAULT if pretrained else None)
+        net = build_backbone("densenet121", pretrained)
         self.features = net.features  # ends with norm5 (no ReLU)
         self.attention_modules = nn.ModuleDict()
         if self.use_attention:
