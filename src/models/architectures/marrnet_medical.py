@@ -1,102 +1,48 @@
-# src/models/architectures/marrnet_medical.py
+"""MARRNetMedical: EfficientNet-B2 with attention after stages 2, 4 and 5.
 
+Here indices refer to the 9 children of torchvision's ``features``
+(stage outputs: 2 -> 24 ch, 4 -> 88 ch, 5 -> 120 ch); channels are inferred.
+"""
 
-# CONFIGURACIÓN AUTOMÁTICA OFFLINE - NO BORRAR
-import os
-from pathlib import Path
-
-def setup_offline_cache():
-    """Configurar cache offline para modelos preentrenados"""
-    cache_dir = Path(__file__).parent.absolute() / "pretrained_models_cache"
-    cache_dir.mkdir(exist_ok=True)
-
-    # Configurar variables de entorno para usar cache local
-    os.environ["TORCH_HOME"] = str(cache_dir)
-    os.environ["TORCHVISION_CACHE_DIR"] = str(cache_dir)
-    os.environ["HF_HUB_OFFLINE"] = "1"
-    os.environ["TRANSFORMERS_OFFLINE"] = "1"
-
-    print(f"🔒 Cache offline configurado: {cache_dir}")
-    return cache_dir
-
-# Configurar cache offline ANTES de importar PyTorch
-setup_offline_cache()
-# FIN CONFIGURACIÓN OFFLINE
-
+from __future__ import annotations
 
 import torch
 import torch.nn as nn
-import torch.nn.functional as F
-from torchvision.models import efficientnet_b2, EfficientNet_B2_Weights
-from ..attention.anatomical_attention import AnatomicalAttentionModule # Asumiendo que está bien importado
+from torchvision.models import EfficientNet_B2_Weights, efficientnet_b2
 
-class MARRNetMedical(nn.Module):
-    """
-    MARRNetMedical - Multi-scale Attention Retinal Network con atención anatómica.
-    Basado en EfficientNet-B2 con atención en puntos específicos.
-    """
-    def __init__(self, num_classes=5, alpha=0.5, gamma=0.8):
-        super().__init__()
+from ..attention.anatomical_attention import AnatomicalAttentionModule
+from .common import PriorAwareModel, classifier_head, infer_out_channels
 
-        # Cargar EfficientNet-B2 preentrenado
-        weights = EfficientNet_B2_Weights.DEFAULT
-        backbone_full = efficientnet_b2(weights=weights)
-        self.features = backbone_full.features
 
-        # Congelar BatchNorm si es necesario
-        for module in self.features.modules():
-            if isinstance(module, nn.BatchNorm2d):
-                module.eval()
+class MARRNetMedical(PriorAwareModel):
+    default_stages = (2, 4, 5)
 
-        # --- Definir puntos de inserción de atención ---
-        # Basado en la arquitectura real de EfficientNet-B2 (verificación previa)
-        # features[2]: ~56 canales (resolución intermedia baja)
-        # features[4]: ~160 canales (resolución intermedia media)
-        # features[5]: ~272 canales (resolución intermedia alta)
-        # Asumiendo que estos son buenos puntos para atención multi-escala
-        # --- Puntos de inserción CORRECTOS para EfficientNet-B2 ---
-        self.attention_indices = [2, 4, 5] # Ajusta según la salida del script de verificación
-        
-        # --- Canales de salida REALES de EfficientNet-B2 ---
-        # Estos valores DEBEN coincidir con la salida del script de arriba.
-        channels_at_indices = {2: 24, 4: 88, 5: 120}
-
+    def __init__(self, num_classes: int = 5, pretrained: bool = True,
+                 use_attention: bool = True, use_prior_injection: bool = True,
+                 attention_blocks=None, alpha0: float = 0.5, gamma0: float = 0.8,
+                 dropout: float = 0.4, reduction: int = 16, hidden_dim: int = 512,
+                 **_ignored):
+        super().__init__(use_attention, use_prior_injection)
+        net = efficientnet_b2(weights=EfficientNet_B2_Weights.DEFAULT if pretrained else None)
+        self.features = net.features
+        self.attention_stages = [int(i) for i in (attention_blocks or self.default_stages)]
+        chans = infer_out_channels(list(self.features))
         self.attention_modules = nn.ModuleDict()
-        for idx in self.attention_indices:
-            in_ch = channels_at_indices[idx]
-            self.attention_modules[str(idx)] = AnatomicalAttentionModule(
-                in_channels=in_ch,
-                alpha=alpha,
-                gamma=gamma
-            )
-        # --- FIN Inicialización ---
-
-        # Cabeza de clasificación
+        if self.use_attention:
+            for i in self.attention_stages:
+                self.attention_modules[str(i)] = AnatomicalAttentionModule(
+                    chans[i], reduction, alpha0, gamma0, self.use_prior_injection)
         self.avgpool = nn.AdaptiveAvgPool2d(1)
-        self.classifier = nn.Sequential(
-            nn.Linear(1408, 512), # 1408 es el tamaño de salida de EfficientNet-B2
-            nn.ReLU(inplace=True),
-            nn.Dropout(0.4),
-            nn.Linear(512, num_classes)
-        )
+        self.classifier = classifier_head(chans[-1], num_classes, dropout, hidden_dim)
+        self.gradcam_layer = f"features.{len(self.features) - 1}"
 
-    def forward(self, x, anatomical_prior=None):
-        attention_maps = {}
-
+    def forward(self, x: torch.Tensor, prior: torch.Tensor | None = None):
+        self._check_prior(prior)
+        maps = {}
         for i, block in enumerate(self.features):
             x = block(x)
-
-            if i in self.attention_indices and anatomical_prior is not None:
-                # Aplicar el módulo de atención ya inicializado con los canales correctos
-                # El módulo espera un tensor con el número de canales con los que se inicializó
-            # CORREGIDO: Usar el mismo nombre que en __init__
-                x, att_map = self.attention_modules[str(i)](x, anatomical_prior)
-                attention_maps[str(i)] = att_map
-            # Si anatomical_prior es None, no se aplica la atención anatómica, solo el backbone
-
-        # Clasificación final
-        x = self.avgpool(x)
-        x = torch.flatten(x, 1)
-        logits = self.classifier(x)
-
-        return logits, attention_maps # Devolver también los mapas de atención si se desea visualizarlos
+            if str(i) in self.attention_modules:
+                x, att = self.attention_modules[str(i)](x, prior if self.use_prior_injection else None)
+                maps[f"stage{i}"] = att
+        z = torch.flatten(self.avgpool(x), 1)
+        return self.classifier(z), maps

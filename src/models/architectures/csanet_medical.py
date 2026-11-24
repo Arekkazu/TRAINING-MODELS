@@ -1,150 +1,113 @@
-# src/models/architectures/csanet_medical.py
+"""EfficientNet + anatomical attention (CSANetMedical family) and the plain baseline.
 
+The torchvision EfficientNet ``features`` container has only 9 children
+(stem, 7 MBConv stages, 1x1 head conv). The original code iterated over those
+9 children with attention indices [4, 9, 14], so only index 4 ever received
+attention. Here the backbone is flattened into individual blocks
+``[stem, MBConv_1, ..., MBConv_N, head]`` and ``attention_blocks`` index that
+flat list. For EfficientNet-B3 (26 MBConv blocks):
 
-# CONFIGURACIÓN AUTOMÁTICA OFFLINE - NO BORRAR
-import os
-from pathlib import Path
+    index 0 stem | 1-2 stage1 (24ch) | 3-5 stage2 (32ch) | 6-8 stage3 (48ch)
+    9-13 stage4 (96ch) | 14-18 stage5 (136ch) | 19-24 stage6 (232ch)
+    25-26 stage7 (384ch) | 27 head (1536ch)
 
-def setup_offline_cache():
-    """Configurar cache offline para modelos preentrenados"""
-    cache_dir = Path(__file__).parent.absolute() / "pretrained_models_cache"
-    cache_dir.mkdir(exist_ok=True)
+so [4, 9, 14] places attention after one block at stride 4 (32 ch),
+stride 16 (96 ch) and stride 16 (136 ch).
+"""
 
-    # Configurar variables de entorno para usar cache local
-    os.environ["TORCH_HOME"] = str(cache_dir)
-    os.environ["TORCHVISION_CACHE_DIR"] = str(cache_dir)
-    os.environ["HF_HUB_OFFLINE"] = "1"
-    os.environ["TRANSFORMERS_OFFLINE"] = "1"
-
-    print(f"🔒 Cache offline configurado: {cache_dir}")
-    return cache_dir
-
-# Configurar cache offline ANTES de importar PyTorch
-setup_offline_cache()
-# FIN CONFIGURACIÓN OFFLINE
-
+from __future__ import annotations
 
 import torch
 import torch.nn as nn
-from torchvision.models import EfficientNet_B3_Weights, efficientnet_b3
+from torchvision import models as tvm
 
-from ...utils.reproducibility import set_seed
 from ..attention.anatomical_attention import AnatomicalAttentionModule
+from .common import PriorAwareModel, classifier_head, infer_out_channels
+
+_EFFNETS = {
+    "b0": (tvm.efficientnet_b0, tvm.EfficientNet_B0_Weights),
+    "b3": (tvm.efficientnet_b3, tvm.EfficientNet_B3_Weights),
+    "b5": (tvm.efficientnet_b5, tvm.EfficientNet_B5_Weights),
+}
 
 
-class CSANetMedical(nn.Module):
-    """
-    CSANetMedical - Convolutional Self-Attention Network con atención anatómica
-    Basado en EfficientNet-B3 con módulos de atención en puntos estratégicos
-    """
+def flat_efficientnet_blocks(variant: str, pretrained: bool) -> list[nn.Module]:
+    builder, weights = _EFFNETS[variant]
+    net = builder(weights=weights.DEFAULT if pretrained else None)
+    feats = net.features
+    blocks = [feats[0]]
+    for stage in feats[1:-1]:
+        blocks.extend(list(stage))
+    blocks.append(feats[-1])
+    return blocks
 
-    def __init__(self, num_classes=5, attention_points=None, alpha=0.5, gamma=0.8):
-        super().__init__()
-        set_seed(42)  # Garantizar reproducibilidad
 
-        # Configurar puntos de inserción de atención por defecto
-        if attention_points is None:
-            # Puntos de inserción según el pseudocódigo de la Fase 3 y análisis previo
-            # Usaremos índices aproximados de features de EfficientNet-B3
-            # El error de tipos anterior sugiere que la asignación fija era incorrecta.
-            # Vamos a definir los índices y luego inferiremos canales dinámicamente
-            # durante la inicialización en __init__.
-            self.attention_indices = [4, 9, 14]  # Mantenemos los índices propuestos
-        else:
-            self.attention_indices = attention_points
+class EfficientNetAttentionNet(PriorAwareModel):
+    variant = "b3"
+    default_blocks: tuple[int, ...] = (4, 9, 14)
 
-        # Cargar EfficientNet-B3 preentrenado temporalmente para inferir canales
-        # y luego quedarnos solo con la parte de features
-        weights = EfficientNet_B3_Weights.DEFAULT
-        backbone_full = efficientnet_b3(weights=weights)
-        backbone_features = backbone_full.features  # nn.Sequential
-
-        # Congelar batch norm si es necesario para estabilidad
-        for module in backbone_features.modules():
-            if isinstance(module, nn.BatchNorm2d):
-                module.eval()
-
-        # --- INICIALIZACIÓN DINÁMICA DE SUBMÓDULOS ---
-        # Iteramos sobre los bloques de features para reconstruir la arquitectura
-        # y crear los módulos de atención con el número correcto de canales
-        self.features = nn.Sequential()  # Módulo vacío para ir agregando bloques
-        self.attention_modules = nn.ModuleDict()  # Diccionario para módulos de atención
-
-        for i, block in enumerate(backbone_features):
-            # Agregar el bloque actual a nuestra nueva secuencia
-            self.features.add_module(f"block_{i}", block)
-
-            # Si este índice es un punto de inserción
-            if i in self.attention_indices:
-                # Inferir canales de salida del bloque *antes* de agregar la atención
-                # Para hacerlo, necesitamos un tensor temporal para inferir la salida
-                # del bloque actual *antes* de que se procese el siguiente bloque.
-                # Una forma más directa es usar la arquitectura de EfficientNet-B3
-                # y mapear los índices a canales esperados, pero como puede ser complejo
-                # y propenso a errores, la mejor forma es usar el modelo ya cargado
-                # y consultar los canales de entrada de la capa convolucional siguiente
-                # o la salida del bloque actual.
-                # Sin embargo, para una inferencia precisa *durante* __init__,
-                # lo más fiable es conocer los canales de antemano o usar un hook.
-                # Dado que EfficientNet-B3 es estándar, podemos mapear manualmente
-                # los índices de features a canales aproximados (aunque no exactos
-                # para bloques compuestos).
-                # Revisamos la arquitectura de EfficientNet-B3 para obtener canales
-                # de salida aproximados en los índices 4, 9, 14 de features.
-                # features[4]:  out_channels ~ 48 (después de mbconv1)
-                # features[9]:  out_channels ~ 144 (después de mbconv3)
-                # features[14]: out_channels ~ 384 (después de mbconv5)
-                # ESTE MAPEO PUEDE SER INCORRECTO. La forma correcta es inferirlo.
-                # Usaremos un enfoque más robusto: Inferir canales durante __init__
-                # usando un tensor temporal y el modelo completo cargado.
-                # Creamos un modelo temporal para inferir canales.
-                temp_model = nn.Sequential()
-                for j in range(i + 1):  # Agregar bloques hasta el índice actual
-                    temp_model.add_module(f"temp_block_{j}", backbone_features[j])
-
-                # Pase forward temporal con un tensor pequeño
-                dummy_input = torch.randn(1, 3, 1024, 708)  # Tamaño de entrada estándar
-                temp_output = temp_model(dummy_input)
-                in_channels = temp_output.shape[1]  # Canales de salida del bloque i
-
-                print(
-                    f"Inicializando módulo de atención para índice {i} con {in_channels} canales."
-                )
-
-                # Crear y registrar el módulo de atención
-                attention_module = AnatomicalAttentionModule(
-                    in_channels=in_channels, alpha=alpha, gamma=gamma
-                )
-                # Agregarlo al módulo de atención para que PyTorch lo registre
-                self.attention_modules[f"attention_module_{i}"] = attention_module
-
-        # Cabeza de clasificación modificada
+    def __init__(self, num_classes: int = 5, pretrained: bool = True,
+                 use_attention: bool = True, use_prior_injection: bool = True,
+                 attention_blocks=None, alpha0: float = 0.5, gamma0: float = 0.8,
+                 dropout: float = 0.4, reduction: int = 16, hidden_dim: int = 512,
+                 **_ignored):
+        super().__init__(use_attention, use_prior_injection)
+        blocks = flat_efficientnet_blocks(self.variant, pretrained)
+        self.blocks = nn.ModuleList(blocks)
+        self.attention_blocks = [int(i) for i in (attention_blocks if attention_blocks is not None
+                                                  else self.default_blocks)]
+        chans = infer_out_channels(blocks)
+        for i in self.attention_blocks:
+            if not 0 <= i < len(blocks):
+                raise ValueError(f"attention block {i} out of range [0, {len(blocks) - 1}]")
+        self.attention_modules = nn.ModuleDict()
+        if self.use_attention:
+            for i in self.attention_blocks:
+                self.attention_modules[str(i)] = AnatomicalAttentionModule(
+                    chans[i], reduction=reduction, alpha0=alpha0, gamma0=gamma0,
+                    use_prior_injection=self.use_prior_injection)
+        self.num_features = chans[-1]
         self.avgpool = nn.AdaptiveAvgPool2d(1)
-        self.classifier = nn.Sequential(
-            nn.Linear(1536, 512),  # 1536 es el tamaño de salida de EfficientNet-B3
-            nn.ReLU(inplace=True),
-            nn.Dropout(0.4),
-            nn.Linear(512, num_classes),
-        )
+        self.classifier = classifier_head(self.num_features, num_classes, dropout, hidden_dim)
+        self.gradcam_layer = f"blocks.{len(blocks) - 1}"
 
-    def forward(self, x, anatomical_prior=None):
-        # Almacenar mapas de atención para visualización y pérdida
-        attention_maps = {}
-
-        # Forward pass a través de los bloques de features
-        for i, block in enumerate(self.features):
+    def forward(self, x: torch.Tensor, prior: torch.Tensor | None = None):
+        self._check_prior(prior)
+        maps = {}
+        for i, block in enumerate(self.blocks):
             x = block(x)
+            key = str(i)
+            if key in self.attention_modules:
+                x, att = self.attention_modules[key](x, prior if self.use_prior_injection else None)
+                maps[f"block{i}"] = att
+        x = torch.flatten(self.avgpool(x), 1)
+        return self.classifier(x), maps
 
-            # Aplicar atención en los índices definidos
-            attention_key = f"attention_module_{i}"
-            if i in self.attention_indices and anatomical_prior is not None:
-                # Aplicar el módulo de atención ya inicializado
-                x, att_map = self.attention_modules[attention_key](x, anatomical_prior)
-                attention_maps[str(i)] = att_map
 
-        # Clasificación final
-        x = self.avgpool(x)
-        x = torch.flatten(x, 1)
-        logits = self.classifier(x)
+class CSANetMedical(EfficientNetAttentionNet):
+    """EfficientNet-B3 (ImageNet) + anatomical attention after flat blocks [4, 9, 14]."""
+    variant = "b3"
+    default_blocks = (4, 9, 14)
 
-        return logits, attention_maps
+
+class EfficientNetB3Plain(EfficientNetAttentionNet):
+    """EfficientNet-B3 with the same head and no attention (ablation A0 / baseline)."""
+    variant = "b3"
+    has_attention_modules = False
+
+    def __init__(self, **kwargs):
+        kwargs["use_attention"] = False
+        kwargs["use_prior_injection"] = False
+        super().__init__(**kwargs)
+
+
+class CSANetSmall(EfficientNetAttentionNet):
+    """EfficientNet-B0 variant; default blocks mirror B3's positions (stage2/4/5)."""
+    variant = "b0"
+    default_blocks = (3, 6, 9)
+
+
+class CSANetLarge(EfficientNetAttentionNet):
+    """EfficientNet-B5 variant; default blocks mirror B3's positions (stage2/4/5)."""
+    variant = "b5"
+    default_blocks = (5, 14, 21)
