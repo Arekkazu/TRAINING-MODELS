@@ -88,3 +88,6 @@ The development numbers are in `dev_v1/` (same script with `--allow-unblinded`).
 All 11 remaining errors have a v2 confidence below 0.2 (`errors_v2_conf_*.png`). They are central bright lesions or reflexes competing with the disc, or a disc close to the centre.
 
 **Post-hoc note (not acted on, per protocol):** on the test set a low-confidence fallback might help. Changing the rule now would use the test set for tuning, so the frozen rule stands. Any future change needs a new independent annotated set.
+
+## Reproducing the development grid
+`python scripts/dev_disc_grid.py` writes `dev_v1/grid.csv` (72 settings, development set only). The script is the development harness used on 2026-11-24, moved into the repository after the final audit. It reproduces the selection: a unique maximum of 209/221 = 0.9457 at the `DiscParams` defaults.
