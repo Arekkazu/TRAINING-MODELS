@@ -354,29 +354,38 @@ def main(argv=None):
 
     # ---------------- deployment ----------------
     dep_rows, dep_tests = [], []
-    for d in base_dirs + list(args.ablation):
-        for qj in Path(d).rglob("quantization.json"):
-            qdf = A.read_quantization(qj)
-            qdf.insert(0, "source", str(qj.parent))
-            dep_rows.append(qdf)
+    # an experiment dir can be reached from several roots (e.g. A4_s42 as baseline and as ablation): scan once
+    qjsons = sorted({qj.resolve() for d in base_dirs + list(args.ablation) for qj in Path(d).rglob("quantization.json")})
+    for qj in qjsons:
+        qdf = A.read_quantization(qj)
+        qdf.insert(0, "source", str(qj.parent))
+        dep_rows.append(qdf)
+        # reference = true-FP32 inference from the same benchmark pipeline; predictions_test.csv comes from the
+        # training-time evaluation under AMP (mixed FP16), which differs slightly from pure FP32
+        ref_file = qj.parent / "predictions_test_fp32.csv"
+        if not ref_file.exists():
             ref_file = qj.parent / "predictions_test.csv"
-            if ref_file.exists():
-                ref = A.split_runs(A.load_predictions([ref_file], label_map, args.label_from))
-                ref = next(iter(ref.values()))
-                for vf in sorted(qj.parent.glob("predictions_test_*.csv")):
-                    v = next(iter(A.split_runs(A.load_predictions([vf], label_map, args.label_from)).values()))
-                    v = A.Run(f"{ref.label}[{vf.stem.split('predictions_test_')[-1]}]", v.seed, v.df)
-                    a, b, _ = A.align_runs(v, ref)
-                    mc = mcnemar_exact(a.pred == a.y, b.pred == b.y)
-                    agree = float(np.mean(a.pred == b.pred))
-                    dep_tests.append(TestResult(test="McNemar exact (binomial)", endpoint="accuracy",
-                                                h0="Quantised and FP32 models have equal accuracy",
-                                                group_a=a.label, group_b=ref.label, n_images=len(a.y),
-                                                n_patients=int(a.df["patient_id"].nunique()),
-                                                estimate_a=mc["acc_a"], estimate_b=mc["acc_b"],
-                                                difference=mc["acc_a"] - mc["acc_b"], statistic=mc["statistic"],
-                                                p_value=mc["p_value"], family="deployment",
-                                                extra={"prediction_agreement": agree, "b": mc["b"], "c": mc["c"]}))
+        if ref_file.exists():
+            ref = A.split_runs(A.load_predictions([ref_file], label_map, args.label_from))
+            ref = next(iter(ref.values()))
+            base = ref.label
+            ref = A.Run(f"{base}[{'fp32' if ref_file.stem.endswith('_fp32') else 'amp'}]", ref.seed, ref.df)
+            for vf in sorted(qj.parent.glob("predictions_test_*.csv")):
+                if vf.resolve() == ref_file.resolve():
+                    continue
+                v = next(iter(A.split_runs(A.load_predictions([vf], label_map, args.label_from)).values()))
+                v = A.Run(f"{base}[{vf.stem.split('predictions_test_')[-1]}]", v.seed, v.df)
+                a, b, _ = A.align_runs(v, ref)
+                mc = mcnemar_exact(a.pred == a.y, b.pred == b.y)
+                agree = float(np.mean(a.pred == b.pred))
+                dep_tests.append(TestResult(test="McNemar exact (binomial)", endpoint="accuracy",
+                                            h0="Quantised and FP32 models have equal accuracy",
+                                            group_a=a.label, group_b=ref.label, n_images=len(a.y),
+                                            n_patients=int(a.df["patient_id"].nunique()),
+                                            estimate_a=mc["acc_a"], estimate_b=mc["acc_b"],
+                                            difference=mc["acc_a"] - mc["acc_b"], statistic=mc["statistic"],
+                                            p_value=mc["p_value"], family="deployment",
+                                            extra={"prediction_agreement": agree, "b": mc["b"], "c": mc["c"]}))
     if dep_rows:
         dep = pd.concat(dep_rows, ignore_index=True)
         A.write_table(dep.astype(str), out, "table_deployment", "Deployment: precision variants",
