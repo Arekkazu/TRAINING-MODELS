@@ -18,7 +18,8 @@ revision/SPEC_CODIGO.md section 4). A run is identified by
 
 Outputs in --out (CSV + LaTeX unless stated):
   checks.txt                      data validation and algebraic identities
-  metrics_long.csv                primary-seed metrics with Wilson/bootstrap/DeLong CIs
+  metrics_seed_aggregated.csv     PRIMARY: seed-mean metrics with two-level (patients x seeds) bootstrap CIs
+  metrics_long.csv                single-seed (--primary-seed) metrics with Wilson/bootstrap/DeLong CIs
   metrics_by_seed.csv             point metrics per seed (CSV only)
   metrics_seed_summary.csv        mean, SD, n_seeds per label x metric (CSV only)
   table_main_<label>              per-grade metrics with 95% CI (+ macro row)
@@ -26,7 +27,9 @@ Outputs in --out (CSV + LaTeX unless stated):
   table_overall                   overall metrics, all labels
   table_baselines                 paired tests proposed vs baselines, Holm
   table_ablation                  ablation (mean ± SD) + paired tests vs reference, Holm
-  comparisons_all.csv             every paired test with H0, n, statistic, p, p_Holm
+  comparisons_all.csv             every paired test with H0, n, statistic, p, p_Holm; families
+                                  <group>-primary/-secondary = seed-aggregated (primary analysis),
+                                  <group>-seed<S>-primary/-secondary = single-seed sensitivity analysis
   comparisons_by_seed.csv         same tests repeated for each common seed (CSV only)
   table_prevalence                Se/Sp/PPV/NPV under balanced and EyePACS prevalences
   table_quality                   metrics by quality tertile (+ tests in comparisons_all)
@@ -75,7 +78,11 @@ def parse_args(argv=None):
     ap.add_argument("--boot-seed", type=int, default=2026)
     ap.add_argument("--ci-method", default="percentile", choices=["percentile", "bca"])
     ap.add_argument("--alpha", type=float, default=0.05)
-    ap.add_argument("--primary-seed", type=int, default=42)
+    ap.add_argument("--primary-seed", type=int, default=42,
+                    help="seed of the single-seed sensitivity analysis (and of the quality strata)")
+    ap.add_argument("--primary-analysis", default="seed-aggregated", choices=["seed-aggregated", "single-seed"],
+                    help="seed-aggregated (default): every seed of each configuration, two-level bootstrap "
+                         "(patients x seeds); single-seed: --primary-seed only (former protocol)")
     ap.add_argument("--no-per-seed", action="store_true", help="skip per-seed repeated tests")
     ap.add_argument("--quality-train", default=None)
     ap.add_argument("--quality-test", default=None)
@@ -155,8 +162,28 @@ def main(argv=None):
                      ignore_index=True)
     long.to_csv(out / "metrics_long.csv", index=False)
 
+    # ---------------- seed-aggregated estimates (primary analysis) ----------------
+    sa = None
+    if args.primary_analysis == "seed-aggregated":
+        try:
+            sa = A.SeedAggregate(runs, cache.get(next(iter(runs.values()))), args.boot_seed)
+        except ValueError as e:
+            warn.append(f"FAIL seed-aggregated analysis impossible ({e}); falling back to single-seed")
+    if sa is not None:
+        agg = sa.summary(args.alpha)
+        agg.to_csv(out / "metrics_seed_aggregated.csv", index=False)
+        est_table = agg
+        est_note = (f"Seed-aggregated: mean over each configuration's seeds; 95% CI from a two-level bootstrap "
+                    f"(patients within grade strata x seeds, B = {args.n_boot}). Single-seed (seed {args.primary_seed}) "
+                    f"estimates with Wilson CIs: metrics_long.csv.")
+    else:
+        est_table = long
+        est_note = (f"Seed {args.primary_seed}. 95% CIs: Wilson for proportions (sensitivity, specificity, precision, "
+                    f"accuracy); {args.ci_method} bootstrap resampling patients within strata (B = {args.n_boot}) "
+                    f"for F1, AUC, QWK and macro averages.")
+
     def get(label, metric, col="estimate"):
-        s = long[(long["label"] == label) & (long["metric"] == metric)]
+        s = est_table[(est_table["label"] == label) & (est_table["metric"] == metric)]
         return float(s[col].iloc[0]) if len(s) and col in s and not pd.isna(s[col].iloc[0]) else np.nan
 
     def msd(label, metric):
@@ -178,13 +205,13 @@ def main(argv=None):
                                         ("macro_precision", "Precision"), ("macro_f1", "F1"),
                                         ("auc_macro", "AUC (OvR)"))}})
         tab = pd.DataFrame(rows)
-        notes = (f"Seed {r.seed}; n = {len(r.y)} images from {r.df['patient_id'].nunique()} patients. "
+        notes = (f"n = {len(r.y)} images from {r.df['patient_id'].nunique()} patients; "
+                 f"seeds {' '.join(map(str, sa.seeds(label))) if sa is not None else r.seed}. "
                  f"Accuracy {A.fmt_ci(get(label,'accuracy'), get(label,'accuracy','ci_low'), get(label,'accuracy','ci_high'))}; "
                  f"QWK {A.fmt_ci(get(label,'qwk'), get(label,'qwk','ci_low'), get(label,'qwk','ci_high'))}; "
                  f"referable DR (grade ≥ 2) sensitivity {A.fmt_ci(get(label,'ref_sensitivity'), get(label,'ref_sensitivity','ci_low'), get(label,'ref_sensitivity','ci_high'))}, "
                  f"specificity {A.fmt_ci(get(label,'ref_specificity'), get(label,'ref_specificity','ci_low'), get(label,'ref_specificity','ci_high'))}. "
-                 f"95% CIs: Wilson for proportions (sensitivity, specificity, precision, accuracy); "
-                 f"{args.ci_method} bootstrap resampling patients within strata (B = {args.n_boot}) for F1, AUC, QWK and macro averages.")
+                 + est_note)
         A.write_table(tab, out, f"table_main_{label}", f"Per-grade test performance of {label}", notes)
         cmdf = pd.DataFrame(cm, columns=[f"Pred {k}" for k in range(M.NUM_CLASSES)])
         cmdf.insert(0, "True grade", [f"{k} ({A.CLASS_NAMES[k]})" for k in range(M.NUM_CLASSES)])
@@ -205,7 +232,7 @@ def main(argv=None):
     ovdf = pd.DataFrame(ov)
     latex_cols = ["Model", "Seeds"] + [c for c in ovdf.columns if c.endswith("(mean ± SD)")][:6]
     A.write_table(ovdf, out, "table_overall", "Overall test performance (mean ± SD across seeds)",
-                  f"Primary-seed estimates with 95% CI are in the CSV. SD uses ddof = 1.", latex_df=ovdf[latex_cols])
+                  f"Estimates with 95% CI are in the CSV ({est_note}) SD uses ddof = 1.", latex_df=ovdf[latex_cols])
 
     # ---------------- paired comparisons ----------------
     tests, tests_by_seed = [], []
@@ -219,7 +246,12 @@ def main(argv=None):
             a, b, w = A.align_runs(primary[ref_label], primary[c])
             warn.extend(w)
             design = cache.get(a)
-            tests.extend(A.compare_runs(a, b, design, f"{fam}-primary", f"{fam}-secondary", args.alpha))
+            if sa is not None:  # primary: seed-aggregated; single seed kept as a sensitivity analysis
+                tests.extend(sa.compare(ref_label, c, f"{fam}-primary", f"{fam}-secondary", args.alpha))
+                tests.extend(A.compare_runs(a, b, design, f"{fam}-seed{args.primary_seed}-primary",
+                                            f"{fam}-seed{args.primary_seed}-secondary", args.alpha))
+            else:
+                tests.extend(A.compare_runs(a, b, design, f"{fam}-primary", f"{fam}-secondary", args.alpha))
             if not args.no_per_seed:
                 common = sorted({s for (l, s) in runs if l == ref_label} & {s for (l, s) in runs if l == c})
                 for s in common:
@@ -278,20 +310,24 @@ def main(argv=None):
             "Test": c["test"].map(short_test), "Statistic": c["statistic"].map(lambda x: A.fmt(x, 2)),
             "p": c["p_value"].map(A.fmt_p), "p (Holm)": c["p_adjusted"].map(A.fmt_p)})
 
-    note_tests = (f"Same test images for both models. Δ CIs: paired {('patient-' if any(d.has_clusters for d in cache._c.values()) else '')}"
+    note_tests = ((f"Seed-aggregated comparison: Δ = difference of seed-mean metrics; CI and p from a two-level bootstrap "
+                   f"(patients within grade strata, identical for both models, x seeds resampled per model; B = {args.n_boot}). "
+                   f"Holm-Bonferroni within each family. The single-seed analysis (seed {args.primary_seed}; McNemar/DeLong) "
+                   f"is in comparisons_all.csv as a sensitivity analysis.") if sa is not None else (
+                  f"Same test images for both models. Δ CIs: paired {('patient-' if any(d.has_clusters for d in cache._c.values()) else '')}"
                   f"stratified bootstrap (B = {args.n_boot}). Holm-Bonferroni within each family (primary endpoints; secondary endpoints). "
                   f"Primary seed {args.primary_seed}. McNemar: exact binomial test on discordant pairs "
                   f"(sensitivity endpoints restricted to images of that grade); DeLong: paired DeLong z-test "
                   f"(* cluster-robust variance, patients with two eyes); Bootstrap: paired bootstrap p-value. "
-                  f"Statistic: min(b, c) for McNemar, z for DeLong.")
+                  f"Statistic: min(b, c) for McNemar, z for DeLong."))
     tb = compact("baselines")
     if len(tb):
         A.write_table(tb, out, "table_baselines", f"Paired comparison of {proposed} with baselines", note_tests,
-                      latex_df=tb[tb["Family"].str.endswith("primary")].drop(columns=["Family"]))
+                      latex_df=tb[tb["Family"] == "baselines-primary"].drop(columns=["Family"]))
     ta = compact("ablation")
     if len(ta):
         A.write_table(ta, out, "table_ablation_tests", f"Paired comparison of {abl_ref} with ablation variants",
-                      note_tests, latex_df=ta[ta["Family"].str.endswith("primary")].drop(columns=["Family"]))
+                      note_tests, latex_df=ta[ta["Family"] == "ablation-primary"].drop(columns=["Family"]))
     if group_labels["ablation"]:
         rows = []
         for l in group_labels["ablation"]:
@@ -304,7 +340,9 @@ def main(argv=None):
                     row[f"p_Holm {ep} vs {abl_ref}"] = A.fmt_p(float(s["p_adjusted"].iloc[0])) if len(s) else "--"
             rows.append(row)
         A.write_table(pd.DataFrame(rows).fillna("--"), out, "table_ablation", "Factorial ablation (mean ± SD across seeds)",
-                      f"p-values: paired tests of {abl_ref} vs each variant on seed {args.primary_seed}, Holm-adjusted within the ablation family.")
+                      (f"p-values: seed-aggregated two-level bootstrap of {abl_ref} vs each variant"
+                       if sa is not None else f"p-values: paired tests of {abl_ref} vs each variant on seed {args.primary_seed}")
+                      + ", Holm-adjusted within the ablation family.")
 
     # ---------------- prevalence ----------------
     scen = dict(PV.DEFAULT_SCENARIOS)

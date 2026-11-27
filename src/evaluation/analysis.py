@@ -369,6 +369,117 @@ def compare_runs(a: Run, b: Run, design: PatientBootstrap, family_primary: str,
 
 
 # ---------------------------------------------------------------------------
+# Seed-aggregated (primary) analysis
+# ---------------------------------------------------------------------------
+class SeedAggregate:
+    """Seed-aggregated estimates and comparisons with a two-level bootstrap.
+
+    Estimand: the expected value of a metric for a configuration over training
+    randomness (seeds), on the test population. Point estimate = mean of the
+    metric over that configuration's seeds. Uncertainty: in each replicate,
+    patients are resampled with the shared class-stratified ``PatientBootstrap``
+    design (identical for every model, so comparisons are paired at the image
+    level) and, independently for each configuration, its seeds are resampled
+    with replacement; the replicate value is the mean metric over the drawn
+    seeds. Both sources of variation (test sample, training seed) therefore
+    enter the CI. Differences A - B use the same patient resample;
+    two-sided p = 2 min{(1+#(d*<=0))/(B+1), (1+#(d*>=0))/(B+1)}.
+
+    All runs must share the same test images (checked).
+    """
+
+    def __init__(self, runs: Dict[Tuple[str, int], Run], design: PatientBootstrap, seed: int = 2026):
+        self.design = design
+        self.by_label: Dict[str, List[Run]] = {}
+        ref_ids = None
+        for (label, _), r in sorted(runs.items()):
+            ids = tuple(r.df["image_id"])
+            if ref_ids is None:
+                ref_ids = ids
+            elif ids != ref_ids:
+                raise ValueError(f"SeedAggregate: run {label} s{r.seed} has a different test image set")
+            self.by_label.setdefault(label, []).append(r)
+        self.keys = None
+        self._point: Dict[Tuple[str, int], np.ndarray] = {}
+        self._boot: Dict[Tuple[str, int], np.ndarray] = {}
+        for label, rs in self.by_label.items():
+            for r in rs:
+                f = metric_fn(r)
+                met = f(np.arange(design.n))
+                met.pop("n", None)
+                if self.keys is None:
+                    self.keys = list(met.keys())
+                self._point[(label, r.seed)] = np.array([met[k] for k in self.keys], float)
+                self._boot[(label, r.seed)] = np.vstack(
+                    [np.array([v for k, v in f(ix).items() if k != "n"], float) for ix in design.replicates])
+        rng = np.random.default_rng(seed)
+        # seed draws per label and replicate, fixed once so every comparison reuses them
+        self._draws = {label: rng.integers(len(rs), size=(design.n_boot, len(rs)))
+                       for label, rs in self.by_label.items()}
+
+    def n_seeds(self, label: str) -> int:
+        return len(self.by_label[label])
+
+    def seeds(self, label: str) -> List[int]:
+        return [r.seed for r in self.by_label[label]]
+
+    def point(self, label: str) -> np.ndarray:
+        return np.mean([self._point[(label, r.seed)] for r in self.by_label[label]], axis=0)
+
+    def replicates(self, label: str) -> np.ndarray:
+        """[B, n_metrics]: mean over resampled seeds of the metric on each patient resample."""
+        rs = self.by_label[label]
+        stack = np.stack([self._boot[(label, r.seed)] for r in rs])  # [S, B, M]
+        d = self._draws[label]                                          # [B, S]
+        b_idx = np.arange(self.design.n_boot)[:, None]
+        return np.nanmean(stack[d, b_idx], axis=1) if len(rs) > 1 else stack[0]
+
+    def summary(self, alpha: float = 0.05) -> pd.DataFrame:
+        rows = []
+        for label in self.by_label:
+            pt, rep = self.point(label), self.replicates(label)
+            for j, k in enumerate(self.keys):
+                b = rep[:, j][~np.isnan(rep[:, j])]
+                rows.append({"label": label, "metric": k, "estimate": pt[j], "n_seeds": self.n_seeds(label),
+                             "seeds": " ".join(map(str, self.seeds(label))),
+                             "ci_low": float(np.quantile(b, alpha / 2)) if len(b) else np.nan,
+                             "ci_high": float(np.quantile(b, 1 - alpha / 2)) if len(b) else np.nan})
+        return pd.DataFrame(rows)
+
+    def compare(self, a: str, b: str, family_primary: str, family_secondary: Optional[str],
+                alpha: float = 0.05, endpoints_primary: Sequence[str] = PRIMARY_ENDPOINTS,
+                endpoints_secondary: Sequence[str] = SECONDARY_ENDPOINTS) -> List[TestResult]:
+        pa, pb = self.point(a), self.point(b)
+        d_all = self.replicates(a) - self.replicates(b)
+        r0 = self.by_label[a][0]
+        n_img, n_pat = len(r0.y), int(r0.df["patient_id"].nunique())
+        unit = ("patients (class-stratified) x seeds" if self.design.has_clusters
+                else "images (class-stratified) x seeds")
+        out = []
+        for endpoints, fam in ((endpoints_primary, family_primary), (endpoints_secondary, family_secondary)):
+            if not fam:
+                continue
+            for e in endpoints:
+                j = self.keys.index(e)
+                d = d_all[:, j][~np.isnan(d_all[:, j])]
+                B = len(d)
+                p = (min(1.0, 2 * min((1 + np.sum(d <= 0)) / (B + 1), (1 + np.sum(d >= 0)) / (B + 1)))
+                     if B else np.nan)
+                out.append(TestResult(
+                    test="Two-level bootstrap (patients x seeds) of the seed-mean difference", endpoint=e,
+                    h0=f"Seed-averaged {e}: A = B", group_a=a, group_b=b, n_images=n_img, n_patients=n_pat,
+                    estimate_a=float(pa[j]), estimate_b=float(pb[j]), difference=float(pa[j] - pb[j]),
+                    ci_low=float(np.quantile(d, alpha / 2)) if B else np.nan,
+                    ci_high=float(np.quantile(d, 1 - alpha / 2)) if B else np.nan,
+                    p_value=float(p), family=fam,
+                    resampling_unit=f"{unit}, B={self.design.n_boot}",
+                    extra={"n_seeds_a": self.n_seeds(a), "n_seeds_b": self.n_seeds(b),
+                           "seeds_a": " ".join(map(str, self.seeds(a))),
+                           "seeds_b": " ".join(map(str, self.seeds(b)))}))
+        return out
+
+
+# ---------------------------------------------------------------------------
 # Quality strata
 # ---------------------------------------------------------------------------
 def quality_analysis(runs: Dict[str, Run], quality_test: pd.DataFrame, thresholds: Dict[str, tuple],

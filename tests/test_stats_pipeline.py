@@ -129,3 +129,72 @@ def test_end_to_end_pipeline(tmp_path):
     long = pd.read_csv(out / "metrics_long.csv")
     a4 = long[long["label"] == "A4"].set_index("metric")
     assert a4.loc["accuracy", "estimate"] == pytest.approx(a4.loc["macro_sensitivity", "estimate"])
+    # seed-aggregated primary analysis + single-seed sensitivity families
+    assert (out / "metrics_seed_aggregated.csv").exists()
+    assert set(comp["family"]) >= {"baselines-seed42-primary", "ablation-seed42-primary"}
+    prim = comp[comp["family"] == "ablation-primary"]
+    assert prim["test"].str.startswith("Two-level bootstrap").all()
+    agg = pd.read_csv(out / "metrics_seed_aggregated.csv").set_index(["label", "metric"])
+    by_seed = pd.read_csv(out / "metrics_by_seed.csv")
+    mean_acc = by_seed[(by_seed.label == "A4") & (by_seed.metric == "accuracy")]["estimate"].mean()
+    assert agg.loc[("A4", "accuracy"), "estimate"] == pytest.approx(mean_acc)
+    assert agg.loc[("A4", "accuracy"), "n_seeds"] == 2
+    # A4_s42 is reachable from both groups: its quantization.json is analysed once
+    dep = pd.read_csv(out / "deployment_tests.csv")
+    assert len(dep) == 1 and dep["group_b"].iloc[0] == "A4[amp]"
+
+
+def _runs(labels_seeds, n_per_class=20, seed_noise=0.0):
+    from src.evaluation import analysis as A
+    rng = np.random.default_rng(0)
+    y = np.repeat(np.arange(5), n_per_class)
+    rows = []
+    for label, skill, seeds in labels_seeds:
+        for s in seeds:
+            logits = rng.normal(0, 1, (len(y), 5))
+            logits[np.arange(len(y)), y] += skill + seed_noise * rng.normal()
+            p = np.exp(logits); p /= p.sum(1, keepdims=True)
+            rows.append(pd.DataFrame({"image_id": [f"i{i:04d}" for i in range(len(y))],
+                                      "patient_id": [f"p{i}" for i in range(len(y))], "grade": y,
+                                      "pred": p.argmax(1), **{f"prob_{k}": p[:, k] for k in range(5)},
+                                      "label": label, "seed": s}))
+    return A.split_runs(pd.concat(rows, ignore_index=True))
+
+
+def test_seed_aggregate_single_seed_equals_paired_bootstrap():
+    from src.evaluation import analysis as A
+    from src.evaluation.statistical_tests import PatientBootstrap, paired_bootstrap
+    runs = _runs([("A", 1.5, [1]), ("B", 1.0, [1])])
+    ra, rb = runs[("A", 1)], runs[("B", 1)]
+    design = PatientBootstrap(ra.y, ra.patients, 300, 7)
+    sa = A.SeedAggregate(runs, design)
+    t = {r.endpoint: r for r in sa.compare("A", "B", "f", None)}
+    ref = paired_bootstrap(A.metric_fn(ra), A.metric_fn(rb), design)
+    for e in ("accuracy", "qwk", "auc_macro"):
+        assert t[e].difference == pytest.approx(ref[e]["difference"])
+        assert t[e].ci_low == pytest.approx(ref[e]["ci_low"])
+        assert t[e].p_value == pytest.approx(ref[e]["p_value"])
+
+
+def test_seed_aggregate_ci_includes_seed_variance():
+    from src.evaluation import analysis as A
+    from src.evaluation.statistical_tests import PatientBootstrap
+    calm = _runs([("A", 1.5, [1, 2, 3, 4, 5]), ("B", 1.5, [1, 2, 3])], seed_noise=0.0)
+    wild = _runs([("A", 1.5, [1, 2, 3, 4, 5]), ("B", 1.5, [1, 2, 3])], seed_noise=1.5)
+    def width(runs):
+        r = next(iter(runs.values()))
+        sa = A.SeedAggregate(runs, PatientBootstrap(r.y, r.patients, 400, 3))
+        t = {x.endpoint: x for x in sa.compare("A", "B", "f", None)}["accuracy"]
+        return t.ci_high - t.ci_low
+    assert width(wild) > width(calm)
+
+
+def test_seed_aggregate_requires_same_images():
+    from src.evaluation import analysis as A
+    from src.evaluation.statistical_tests import PatientBootstrap
+    runs = _runs([("A", 1.5, [1]), ("B", 1.0, [1])])
+    rb = runs[("B", 1)]
+    runs[("B", 1)] = A.Run("B", 1, rb.df.iloc[:-1].reset_index(drop=True))
+    r = runs[("A", 1)]
+    with pytest.raises(ValueError):
+        A.SeedAggregate(runs, PatientBootstrap(r.y, r.patients, 50, 1))

@@ -1,0 +1,59 @@
+# Deviations from the planned analysis
+
+Every change to the statistical analysis made after results were seen is listed
+here, with its reason and what was kept for comparison. The manuscript must
+report each one.
+
+## D1. Primary classification analysis: seed-aggregated instead of seed 42 (2026-11-27)
+
+**Planned.** Paired tests (McNemar, cluster-robust DeLong, patient bootstrap) of
+the proposed model against each comparator on one representative seed (42); the
+other seeds were summarised as mean ± SD and as per-seed repeated tests.
+
+**Changed to.** For each configuration the point estimate is the mean of the
+metric over all its seeds (A4 and MARRNetMedical: 42-46; others: 42-44; the
+seeds were fixed before training). Uncertainty and p-values come from a
+two-level bootstrap: in each replicate the test patients are resampled within
+grade strata (the same resample for both models, so the comparison stays paired
+at image level) and each configuration's seeds are resampled with replacement.
+Holm-Bonferroni within the same families and endpoints as planned
+(`scripts/analyze_results.py --primary-analysis seed-aggregated`, the default;
+implementation `src/evaluation/analysis.SeedAggregate`).
+
+**Why.** The per-seed results showed that the ranking of configurations changes
+with the training seed (internal grade-1 sensitivity and external accuracy vary
+by more than the differences between models), and that seed 42 is the worst
+seed of A4 on grade 1. A conclusion that depends on which seed is labelled
+"representative" is not reproducible. The seed-aggregated estimand (expected
+performance over training randomness) answers the question the paper asks.
+
+**Kept.** The single-seed analysis is still computed and reported as a
+sensitivity analysis: families `<group>-seed42-primary/-secondary` in
+`comparisons_all.csv`, `metrics_long.csv`, and the per-seed repeated tests in
+`comparisons_by_seed*.csv`. The quality-stratified analysis remains on seed 42.
+
+**Disclosure.** This change was decided after the per-seed results had been
+seen; it is reported as a post-hoc deviation, with both analyses shown.
+
+## D2. Deployment: reference precision and duplicate rows (2026-11-27)
+
+The FP16/INT8 variants were compared with `predictions_test.csv`, which comes
+from the training-time evaluation under automatic mixed precision (AMP). They
+are now compared with the pure-FP32 inference of the same benchmark pipeline
+(`predictions_test_fp32.csv`): FP32 vs AMP differ on 3 of 531 images (near-tied
+probabilities). The table also listed A4_s42 twice (reachable as baseline and as
+ablation); each `quantization.json` is now read once (Holm family m = 3, not 8).
+This is a correction of an error, not a change of the question.
+
+## D3. INT8 reported as a limitation (2026-11-27)
+
+Post-training static INT8 quantisation (FX graph mode, x86 engine, per-channel
+weights, calibration on 256 validation images; anatomical attention modules kept
+in FP32) lowers A4's test accuracy from 0.486 (FP32) to 0.309 (McNemar
+p < 1e-11). No further tuning (layer exclusion, larger calibration,
+quantisation-aware training) was attempted, to avoid optimising the deployment
+result on the test set. FP16 is reported as the deployment variant (identical
+accuracy, half the size, 1.5x faster on GPU); the INT8 failure is reported as a
+limitation (a plausible cause, not tested here, is the sensitivity of
+EfficientNet's SiLU and squeeze-and-excitation layers to post-training
+quantisation; cite literature if stated in the manuscript).
