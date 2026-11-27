@@ -1,0 +1,19 @@
+{
+  "heuristic_accuracy": 0.9506172839506173,
+  "k": 77,
+  "n": 81,
+  "wilson_low": 0.8797976976951905,
+  "wilson_high": 0.9806306944459662,
+  "prior_disc_err_heuristic_median": 0.03248688730332879,
+  "prior_disc_err_true_side_median": 0.031145273359370892,
+  "prior_disc_err_true_side_iqr": [
+    0.021539421188983575,
+    0.06870935094960172
+  ],
+  "od_cy_over_h_median": 0.4817576485868338,
+  "od_cx_over_w_median_right": 0.7698527357982853,
+  "od_cx_over_w_median_left": 0.23072926407652702,
+  "lesion_area_share_median": 0.02642980548820905,
+  "masks_id": "01ef3fc8c007",
+  "design_complete": true
+}

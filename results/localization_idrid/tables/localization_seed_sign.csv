@@ -1,0 +1,12 @@
+group_b,n_seeds,seeds_same_sign
+A0,3,2
+A1,3,2
+A2,3,2
+A3,3,2
+A5,3,3
+A6,3,2
+AGCNNMedical,3,2
+CAMCLMedical,3,3
+DRFNetBaseline,3,3
+EfficientNetB3Plain,3,2
+MARRNetMedical,3,3
