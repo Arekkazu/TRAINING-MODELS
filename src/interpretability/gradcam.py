@@ -22,7 +22,8 @@ class GradCAM:
 
     def _fwd(self, module, inp, out):
         self._act = out
-        out.register_hook(self._save_grad)
+        if out.requires_grad:  # plain no-grad forwards pass through the hooked model
+            out.register_hook(self._save_grad)
 
     def _save_grad(self, g):
         self._grad = g
@@ -34,6 +35,7 @@ class GradCAM:
         """x: [1,3,H,W]. Returns (cam [H,W] numpy in [0,1], probs [C], target class)."""
         self.model.eval()
         self.model.zero_grad(set_to_none=True)
+        self._act, self._grad = None, None
         with torch.enable_grad():
             x = x.clone().requires_grad_(True)
             logits, _ = self.model(x, prior)

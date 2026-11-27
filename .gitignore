@@ -15,6 +15,12 @@
 /results/*
 !/results/tables/
 !/results/disc_validation/
+# IDRiD lesion-localisation analysis: protocol + tables only (per-image CSVs,
+# maps and overlays stay local; overlays contain IDRiD images)
+!/results/localization_idrid/
+/results/localization_idrid/*
+!/results/localization_idrid/PROTOCOL.md
+!/results/localization_idrid/tables/
 # Error galleries contain retinal images from Kaggle datasets (EyePACS, APTOS):
 # not redistributed in this repository; regenerate with
 # scripts/validate_disc_heuristic.py --gallery (kept locally / supplementary).
