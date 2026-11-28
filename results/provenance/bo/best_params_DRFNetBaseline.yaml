@@ -1,0 +1,23 @@
+params:
+  train.lr: 0.00012074724381352387
+  train.weight_decay: 1.1338155460876424e-06
+  model.dropout: 0.5372423871859217
+objective: val_ce
+value: 1.2184174424510892
+trial: 11
+n_trials: 30
+n_complete: 8
+n_pruned: 22
+epochs_per_trial: 10
+sampler: TPE
+sampler_seed: 42
+pruner: MedianPruner
+n_trials_budget: 30
+model: DRFNetBaseline
+searched:
+- train.lr
+- train.weight_decay
+- model.dropout
+use_attention: false
+use_prior_injection: false
+use_alignment_loss: false

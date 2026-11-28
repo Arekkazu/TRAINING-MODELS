@@ -1,0 +1,5 @@
+Per-image test predictions of A2 (prior injection only, alignment loss disabled) vs A4_lam0 (alignment loss enabled with lambda=0).
+Columns compared: image_id, grade, pred, prob_0..prob_4 (exp_id/model/seed columns excluded). sha256 of the CSV text of those columns.
+42 A2 57301c623677d01a A4_lam0 57301c623677d01a IDENTICAL
+43 A2 b57c0fa0efeb0817 A4_lam0 b57c0fa0efeb0817 IDENTICAL
+44 A2 e7fae6f7118c67d5 A4_lam0 e7fae6f7118c67d5 IDENTICAL

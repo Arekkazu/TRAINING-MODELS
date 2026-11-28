@@ -1,0 +1,29 @@
+params:
+  train.lr: 0.0009763187047613624
+  train.weight_decay: 0.0005693612552197647
+  model.alpha0: 0.27186000156760265
+  model.gamma0: 0.4569946979553343
+  loss.lambda_att: 0.09018472602408334
+  model.dropout: 0.2787717861234926
+objective: val_ce
+value: 1.1760340275176275
+trial: 14
+n_trials: 30
+n_complete: 22
+n_pruned: 8
+epochs_per_trial: 10
+sampler: TPE
+sampler_seed: 42
+pruner: MedianPruner
+n_trials_budget: 30
+model: MARRNetMedical
+searched:
+- train.lr
+- train.weight_decay
+- model.alpha0
+- model.gamma0
+- loss.lambda_att
+- model.dropout
+use_attention: true
+use_prior_injection: true
+use_alignment_loss: true

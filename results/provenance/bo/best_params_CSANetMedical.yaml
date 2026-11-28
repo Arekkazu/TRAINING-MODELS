@@ -1,0 +1,29 @@
+params:
+  train.lr: 0.00016194704563567036
+  train.weight_decay: 3.3141409904628675e-06
+  model.alpha0: 0.3547944649829812
+  model.gamma0: 0.9048267350790481
+  loss.lambda_att: 0.4623601474881882
+  model.dropout: 0.5915500279004355
+objective: val_ce
+value: 1.2405156649214175
+trial: 11
+n_trials: 30
+n_complete: 19
+n_pruned: 11
+epochs_per_trial: 10
+sampler: TPE
+sampler_seed: 42
+pruner: MedianPruner
+n_trials_budget: 30
+model: CSANetMedical
+searched:
+- train.lr
+- train.weight_decay
+- model.alpha0
+- model.gamma0
+- loss.lambda_att
+- model.dropout
+use_attention: true
+use_prior_injection: true
+use_alignment_loss: true

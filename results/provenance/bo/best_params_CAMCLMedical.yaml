@@ -1,0 +1,29 @@
+params:
+  train.lr: 4.8027949092236435e-05
+  train.weight_decay: 2.896219504485029e-06
+  model.alpha0: 0.592024993158957
+  model.gamma0: 0.8399287146477399
+  loss.lambda_att: 0.25918647984950804
+  model.dropout: 0.4136414400244389
+objective: val_ce
+value: 1.2041734420534806
+trial: 22
+n_trials: 30
+n_complete: 9
+n_pruned: 21
+epochs_per_trial: 10
+sampler: TPE
+sampler_seed: 42
+pruner: MedianPruner
+n_trials_budget: 30
+model: CAMCLMedical
+searched:
+- train.lr
+- train.weight_decay
+- model.alpha0
+- model.gamma0
+- loss.lambda_att
+- model.dropout
+use_attention: true
+use_prior_injection: true
+use_alignment_loss: true

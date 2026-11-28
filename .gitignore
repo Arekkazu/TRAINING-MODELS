@@ -15,6 +15,7 @@
 /results/*
 !/results/tables/
 !/results/disc_validation/
+!/results/provenance/
 # IDRiD lesion-localisation analysis: protocol + tables only (per-image CSVs,
 # maps and overlays stay local; overlays contain IDRiD images)
 !/results/localization_idrid/

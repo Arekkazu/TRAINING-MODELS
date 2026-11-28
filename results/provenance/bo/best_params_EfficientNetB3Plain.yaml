@@ -1,0 +1,23 @@
+params:
+  train.lr: 0.00038684330980182693
+  train.weight_decay: 2.2767552620318227e-06
+  model.dropout: 0.5094488799937031
+objective: val_ce
+value: 1.2227202359790408
+trial: 26
+n_trials: 30
+n_complete: 13
+n_pruned: 17
+epochs_per_trial: 10
+sampler: TPE
+sampler_seed: 42
+pruner: MedianPruner
+n_trials_budget: 30
+model: EfficientNetB3Plain
+searched:
+- train.lr
+- train.weight_decay
+- model.dropout
+use_attention: false
+use_prior_injection: false
+use_alignment_loss: false

@@ -1,0 +1,11 @@
+{
+  "criterion": "lowest mean best_val_ce over seeds 42,43,44",
+  "scores": {
+    "efficientnet_b3_plain": 1.2498918490932187,
+    "agcnn_medical": 1.296018987950183,
+    "marrnet_medical": 1.2098408385372281,
+    "camcl_medical": 1.2328815105682789,
+    "drfnet_baseline": 1.2459321814517292
+  },
+  "best": "marrnet_medical"
+}

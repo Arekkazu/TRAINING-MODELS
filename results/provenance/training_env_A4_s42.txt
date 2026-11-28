@@ -1,0 +1,5 @@
+torch: 2.11.0+cu128
+cuda (torch build): 12.8
+device: cuda
+gpu0: NVIDIA GeForce RTX 2080 Ti, 10.5 GiB
+torchvision: 0.26.0+cu128
