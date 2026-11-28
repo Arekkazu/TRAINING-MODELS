@@ -184,7 +184,18 @@ def fig_seed_variability(tables, out):
     save(fig, out, "fig_seed_variability")
 
 
-def fig_gallery(maps: Path, idrid_root: Path, out: Path, image_ids=("IDRiD_21", "IDRiD_59", "IDRiD_75")):
+GALLERY_QUANTILES = (0.25, 0.50, 0.75)
+
+
+def gallery_images(per_image_csv: Path, quantiles=GALLERY_QUANTILES) -> list[str]:
+    """Selection rule (fixed): sort the 81 IDRiD images by the per-image lesion AUROC of the proposed model's
+    DR Grad-CAM (seed 42) and take the image at rank round(q * (n - 1)) for each quantile q."""
+    d = pd.read_csv(per_image_csv)
+    d = d[d["map"] == "gradcam_dr"].sort_values("auroc_lesions", kind="stable").reset_index(drop=True)
+    return [str(d.loc[int(round(q * (len(d) - 1))), "image_id"]) for q in quantiles]
+
+
+def fig_gallery(maps: Path, idrid_root: Path, out: Path, image_ids):
     import cv2
 
     from src.data.io import crop_and_resize, fov_bbox
@@ -239,7 +250,9 @@ def main():
     fig_forest(tables, loc, out)
     fig_seed_variability(tables, out)
     if a.maps and a.idrid_root:
-        fig_gallery(Path(a.maps), Path(a.idrid_root), out)
+        ids = gallery_images(loc.parent / "per_image" / "A4_s42.csv")
+        print("gallery images (25th/50th/75th percentile of A4_s42 lesion AUROC):", ids)
+        fig_gallery(Path(a.maps), Path(a.idrid_root), out, ids)
     print(f"-> {out}")
 
 

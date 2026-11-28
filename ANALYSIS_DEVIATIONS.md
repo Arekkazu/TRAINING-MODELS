@@ -57,3 +57,17 @@ accuracy, half the size, 1.5x faster on GPU); the INT8 failure is reported as a
 limitation (a plausible cause, not tested here, is the sensitivity of
 EfficientNet's SiLU and squeeze-and-excitation layers to post-training
 quantisation; cite literature if stated in the manuscript).
+
+## D4. Localisation: two-level bootstrap with seed variance (sensitivity analysis, 2026-11-28)
+
+The pre-specified localisation analysis (`results/localization_idrid/PROTOCOL.md`) averages each
+configuration's per-image score over its three seeds and tests A4 vs each comparator with a Wilcoxon
+signed-rank test over the 81 images, so training-seed variability does not enter its uncertainty. The internal
+audit pointed out that this contradicts the paper's own finding that seed variability is large. The same
+comparisons were therefore repeated with the two-level bootstrap of D1 (images resampled with the same draw for
+both models x seeds resampled per configuration, B = 2000, seed 2026, Holm within the protocol's families):
+`scripts/localization_seed_bootstrap.py` -> `results/localization_idrid/tables/localization_seed_bootstrap.csv`.
+
+The pre-specified Wilcoxon analysis remains the primary analysis and is reported unchanged; the two-level
+bootstrap is reported as a post-hoc sensitivity analysis. Where the two disagree, the manuscript says so.
+Decided after the pre-specified results had been seen.
