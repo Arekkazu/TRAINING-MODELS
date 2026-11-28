@@ -1,0 +1,19 @@
+\begin{table}[htbp]
+\centering
+\small
+\caption{Per-grade test performance of MARRNetMedical}
+\label{tab:table_main_MARRNetMedical}
+\begin{tabular}{lcccccc}
+\toprule
+Grade & n & Sensitivity & Specificity & Precision & F1 & AUC (OvR) \\
+\midrule
+0 (No DR) & 1796 & 0.621 [0.476, 0.765] & 0.992 [0.985, 0.997] & 0.985 [0.969, 0.996] & 0.749 [0.629, 0.860] & 0.993 [0.987, 0.997] \\
+1 (Mild NPDR) & 338 & 0.039 [0.023, 0.057] & 0.815 [0.739, 0.892] & 0.026 [0.015, 0.043] & 0.030 [0.018, 0.043] & 0.354 [0.334, 0.375] \\
+2 (Moderate NPDR) & 922 & 0.072 [0.026, 0.146] & 0.920 [0.892, 0.943] & 0.203 [0.120, 0.302] & 0.102 [0.043, 0.192] & 0.539 [0.373, 0.707] \\
+3 (Severe NPDR) & 177 & 0.566 [0.417, 0.715] & 0.712 [0.653, 0.770] & 0.094 [0.082, 0.104] & 0.160 [0.139, 0.178] & 0.724 [0.685, 0.763] \\
+4 (PDR) & 271 & 0.656 [0.535, 0.767] & 0.918 [0.880, 0.955] & 0.436 [0.351, 0.535] & 0.503 [0.465, 0.542] & 0.914 [0.894, 0.931] \\
+Macro & 3504 & 0.391 [0.360, 0.420] & 0.871 [0.855, 0.887] & 0.349 [0.327, 0.370] & 0.309 [0.280, 0.333] & 0.705 [0.670, 0.741] \\
+\bottomrule
+\end{tabular}
+\par\smallskip\footnotesize n = 3504 images from 3504 patients; seeds 42 43 44 45 46. Accuracy 0.421 [0.349, 0.488]; QWK 0.752 [0.721, 0.782]; referable DR (grade $\geq$ 2) sensitivity 0.996 [0.992, 0.999], specificity 0.807 [0.793, 0.822]. Seed-aggregated: mean over each configuration's seeds; 95\% CI from a two-level bootstrap (patients within grade strata x seeds, B = 2000). Single-seed (seed 42) estimates with Wilson CIs: metrics\_long.csv.
+\end{table}

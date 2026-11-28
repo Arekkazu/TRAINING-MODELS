@@ -1,0 +1,82 @@
+[A0 seed=42] split column contains values other than 'test'
+[A0 seed=43] split column contains values other than 'test'
+[A0 seed=44] split column contains values other than 'test'
+[A1 seed=42] split column contains values other than 'test'
+[A1 seed=43] split column contains values other than 'test'
+[A1 seed=44] split column contains values other than 'test'
+[A2 seed=42] split column contains values other than 'test'
+[A2 seed=43] split column contains values other than 'test'
+[A2 seed=44] split column contains values other than 'test'
+[A3 seed=42] split column contains values other than 'test'
+[A3 seed=43] split column contains values other than 'test'
+[A3 seed=44] split column contains values other than 'test'
+[A4 seed=42] split column contains values other than 'test'
+[A4 seed=43] split column contains values other than 'test'
+[A4 seed=44] split column contains values other than 'test'
+[A4 seed=45] split column contains values other than 'test'
+[A4 seed=46] split column contains values other than 'test'
+[A5 seed=42] split column contains values other than 'test'
+[A5 seed=43] split column contains values other than 'test'
+[A5 seed=44] split column contains values other than 'test'
+[A6 seed=42] split column contains values other than 'test'
+[A6 seed=43] split column contains values other than 'test'
+[A6 seed=44] split column contains values other than 'test'
+[AGCNNMedical seed=42] split column contains values other than 'test'
+[AGCNNMedical seed=43] split column contains values other than 'test'
+[AGCNNMedical seed=44] split column contains values other than 'test'
+[CAMCLMedical seed=42] split column contains values other than 'test'
+[CAMCLMedical seed=43] split column contains values other than 'test'
+[CAMCLMedical seed=44] split column contains values other than 'test'
+[DRFNetBaseline seed=42] split column contains values other than 'test'
+[DRFNetBaseline seed=43] split column contains values other than 'test'
+[DRFNetBaseline seed=44] split column contains values other than 'test'
+[EfficientNetB3Plain seed=42] split column contains values other than 'test'
+[EfficientNetB3Plain seed=43] split column contains values other than 'test'
+[EfficientNetB3Plain seed=44] split column contains values other than 'test'
+[MARRNetMedical seed=42] split column contains values other than 'test'
+[MARRNetMedical seed=43] split column contains values other than 'test'
+[MARRNetMedical seed=44] split column contains values other than 'test'
+[MARRNetMedical seed=45] split column contains values other than 'test'
+[MARRNetMedical seed=46] split column contains values other than 'test'
+[A0 seed=42] INFO test set not balanced (counts [1796, 338, 922, 177, 271]): accuracy != macro-sensitivity in general
+[A0 seed=43] INFO test set not balanced (counts [1796, 338, 922, 177, 271]): accuracy != macro-sensitivity in general
+[A0 seed=44] INFO test set not balanced (counts [1796, 338, 922, 177, 271]): accuracy != macro-sensitivity in general
+[A1 seed=42] INFO test set not balanced (counts [1796, 338, 922, 177, 271]): accuracy != macro-sensitivity in general
+[A1 seed=43] INFO test set not balanced (counts [1796, 338, 922, 177, 271]): accuracy != macro-sensitivity in general
+[A1 seed=44] INFO test set not balanced (counts [1796, 338, 922, 177, 271]): accuracy != macro-sensitivity in general
+[A2 seed=42] INFO test set not balanced (counts [1796, 338, 922, 177, 271]): accuracy != macro-sensitivity in general
+[A2 seed=43] INFO test set not balanced (counts [1796, 338, 922, 177, 271]): accuracy != macro-sensitivity in general
+[A2 seed=44] INFO test set not balanced (counts [1796, 338, 922, 177, 271]): accuracy != macro-sensitivity in general
+[A3 seed=42] INFO test set not balanced (counts [1796, 338, 922, 177, 271]): accuracy != macro-sensitivity in general
+[A3 seed=43] INFO test set not balanced (counts [1796, 338, 922, 177, 271]): accuracy != macro-sensitivity in general
+[A3 seed=44] INFO test set not balanced (counts [1796, 338, 922, 177, 271]): accuracy != macro-sensitivity in general
+[A4 seed=42] INFO test set not balanced (counts [1796, 338, 922, 177, 271]): accuracy != macro-sensitivity in general
+[A4 seed=43] INFO test set not balanced (counts [1796, 338, 922, 177, 271]): accuracy != macro-sensitivity in general
+[A4 seed=44] INFO test set not balanced (counts [1796, 338, 922, 177, 271]): accuracy != macro-sensitivity in general
+[A4 seed=45] INFO test set not balanced (counts [1796, 338, 922, 177, 271]): accuracy != macro-sensitivity in general
+[A4 seed=46] INFO test set not balanced (counts [1796, 338, 922, 177, 271]): accuracy != macro-sensitivity in general
+[A5 seed=42] INFO test set not balanced (counts [1796, 338, 922, 177, 271]): accuracy != macro-sensitivity in general
+[A5 seed=43] INFO test set not balanced (counts [1796, 338, 922, 177, 271]): accuracy != macro-sensitivity in general
+[A5 seed=44] INFO test set not balanced (counts [1796, 338, 922, 177, 271]): accuracy != macro-sensitivity in general
+[A6 seed=42] INFO test set not balanced (counts [1796, 338, 922, 177, 271]): accuracy != macro-sensitivity in general
+[A6 seed=43] INFO test set not balanced (counts [1796, 338, 922, 177, 271]): accuracy != macro-sensitivity in general
+[A6 seed=44] INFO test set not balanced (counts [1796, 338, 922, 177, 271]): accuracy != macro-sensitivity in general
+[AGCNNMedical seed=42] INFO test set not balanced (counts [1796, 338, 922, 177, 271]): accuracy != macro-sensitivity in general
+[AGCNNMedical seed=43] INFO test set not balanced (counts [1796, 338, 922, 177, 271]): accuracy != macro-sensitivity in general
+[AGCNNMedical seed=44] INFO test set not balanced (counts [1796, 338, 922, 177, 271]): accuracy != macro-sensitivity in general
+[CAMCLMedical seed=42] INFO test set not balanced (counts [1796, 338, 922, 177, 271]): accuracy != macro-sensitivity in general
+[CAMCLMedical seed=43] INFO test set not balanced (counts [1796, 338, 922, 177, 271]): accuracy != macro-sensitivity in general
+[CAMCLMedical seed=44] INFO test set not balanced (counts [1796, 338, 922, 177, 271]): accuracy != macro-sensitivity in general
+[DRFNetBaseline seed=42] INFO test set not balanced (counts [1796, 338, 922, 177, 271]): accuracy != macro-sensitivity in general
+[DRFNetBaseline seed=43] INFO test set not balanced (counts [1796, 338, 922, 177, 271]): accuracy != macro-sensitivity in general
+[DRFNetBaseline seed=44] INFO test set not balanced (counts [1796, 338, 922, 177, 271]): accuracy != macro-sensitivity in general
+[EfficientNetB3Plain seed=42] INFO test set not balanced (counts [1796, 338, 922, 177, 271]): accuracy != macro-sensitivity in general
+[EfficientNetB3Plain seed=43] INFO test set not balanced (counts [1796, 338, 922, 177, 271]): accuracy != macro-sensitivity in general
+[EfficientNetB3Plain seed=44] INFO test set not balanced (counts [1796, 338, 922, 177, 271]): accuracy != macro-sensitivity in general
+[MARRNetMedical seed=42] INFO test set not balanced (counts [1796, 338, 922, 177, 271]): accuracy != macro-sensitivity in general
+[MARRNetMedical seed=43] INFO test set not balanced (counts [1796, 338, 922, 177, 271]): accuracy != macro-sensitivity in general
+[MARRNetMedical seed=44] INFO test set not balanced (counts [1796, 338, 922, 177, 271]): accuracy != macro-sensitivity in general
+[MARRNetMedical seed=45] INFO test set not balanced (counts [1796, 338, 922, 177, 271]): accuracy != macro-sensitivity in general
+[MARRNetMedical seed=46] INFO test set not balanced (counts [1796, 338, 922, 177, 271]): accuracy != macro-sensitivity in general
+
+0 FAIL, 80 other messages

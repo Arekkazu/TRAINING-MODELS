@@ -1,0 +1,19 @@
+\begin{table}[htbp]
+\centering
+\small
+\caption{Per-grade test performance of EfficientNetB3Plain}
+\label{tab:table_main_EfficientNetB3Plain}
+\begin{tabular}{lcccccc}
+\toprule
+Grade & n & Sensitivity & Specificity & Precision & F1 & AUC (OvR) \\
+\midrule
+0 (No DR) & 1796 & 0.924 [0.874, 0.963] & 0.987 [0.975, 0.996] & 0.987 [0.975, 0.995] & 0.954 [0.931, 0.971] & 0.995 [0.991, 0.997] \\
+1 (Mild NPDR) & 338 & 0.021 [0.004, 0.044] & 0.988 [0.981, 0.994] & 0.162 [0.036, 0.311] & 0.036 [0.007, 0.076] & 0.337 [0.282, 0.416] \\
+2 (Moderate NPDR) & 922 & 0.075 [0.060, 0.089] & 0.912 [0.866, 0.942] & 0.253 [0.164, 0.331] & 0.114 [0.090, 0.138] & 0.550 [0.431, 0.735] \\
+3 (Severe NPDR) & 177 & 0.718 [0.582, 0.887] & 0.697 [0.646, 0.731] & 0.111 [0.100, 0.121] & 0.193 [0.171, 0.211] & 0.780 [0.744, 0.814] \\
+4 (PDR) & 271 & 0.565 [0.373, 0.701] & 0.940 [0.910, 0.984] & 0.491 [0.379, 0.660] & 0.491 [0.442, 0.535] & 0.922 [0.907, 0.936] \\
+Macro & 3504 & 0.460 [0.436, 0.485] & 0.905 [0.897, 0.911] & 0.401 [0.364, 0.437] & 0.358 [0.340, 0.375] & 0.717 [0.697, 0.738] \\
+\bottomrule
+\end{tabular}
+\par\smallskip\footnotesize n = 3504 images from 3504 patients; seeds 42 43 44. Accuracy 0.575 [0.542, 0.602]; QWK 0.805 [0.789, 0.823]; referable DR (grade $\geq$ 2) sensitivity 0.994 [0.988, 0.999], specificity 0.806 [0.750, 0.845]. Seed-aggregated: mean over each configuration's seeds; 95\% CI from a two-level bootstrap (patients within grade strata x seeds, B = 2000). Single-seed (seed 42) estimates with Wilson CIs: metrics\_long.csv.
+\end{table}

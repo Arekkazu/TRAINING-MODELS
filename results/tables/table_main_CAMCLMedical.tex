@@ -1,0 +1,19 @@
+\begin{table}[htbp]
+\centering
+\small
+\caption{Per-grade test performance of CAMCLMedical}
+\label{tab:table_main_CAMCLMedical}
+\begin{tabular}{lcccccc}
+\toprule
+Grade & n & Sensitivity & Specificity & Precision & F1 & AUC (OvR) \\
+\midrule
+0 (No DR) & 106 & 0.563 [0.451, 0.667] & 0.868 [0.834, 0.902] & 0.516 [0.450, 0.588] & 0.536 [0.459, 0.607] & 0.872 [0.842, 0.899] \\
+1 (Mild NPDR) & 106 & 0.513 [0.415, 0.611] & 0.835 [0.787, 0.875] & 0.438 [0.380, 0.500] & 0.470 [0.406, 0.530] & 0.804 [0.772, 0.836] \\
+2 (Moderate NPDR) & 108 & 0.330 [0.216, 0.444] & 0.908 [0.875, 0.937] & 0.475 [0.376, 0.568] & 0.386 [0.282, 0.482] & 0.745 [0.693, 0.796] \\
+3 (Severe NPDR) & 105 & 0.683 [0.562, 0.791] & 0.890 [0.854, 0.924] & 0.608 [0.536, 0.687] & 0.640 [0.566, 0.706] & 0.878 [0.832, 0.915] \\
+4 (PDR) & 106 & 0.632 [0.480, 0.780] & 0.929 [0.875, 0.974] & 0.715 [0.587, 0.846] & 0.657 [0.579, 0.729] & 0.894 [0.859, 0.928] \\
+Macro & 531 & 0.544 [0.505, 0.585] & 0.886 [0.876, 0.896] & 0.550 [0.506, 0.596] & 0.538 [0.495, 0.581] & 0.839 [0.819, 0.859] \\
+\bottomrule
+\end{tabular}
+\par\smallskip\footnotesize n = 531 images from 432 patients; seeds 42 43 44. Accuracy 0.543 [0.503, 0.583]; QWK 0.762 [0.719, 0.800]; referable DR (grade $\geq$ 2) sensitivity 0.838 [0.798, 0.876], specificity 0.890 [0.848, 0.927]. Seed-aggregated: mean over each configuration's seeds; 95\% CI from a two-level bootstrap (patients within grade strata x seeds, B = 2000). Single-seed (seed 42) estimates with Wilson CIs: metrics\_long.csv.
+\end{table}

@@ -1,0 +1,9 @@
+model,config_group,image_size,use_attention,use_prior_injection,params,params_M,trainable_params,gflops,gmacs
+CSANetMedical,csanet_medical,708x1024,True,True,11520691,11.521,11520691,28.583,14.292
+EfficientNetB3Plain,efficientnet_b3_plain,708x1024,False,False,11485741,11.486,11485741,28.29,14.145
+AGCNNMedical,agcnn_medical,708x1024,True,True,29871691,29.872,29871691,160.041,80.02
+MARRNetMedical,marrnet_medical,708x1024,True,True,8452762,8.453,8452762,19.585,9.792
+CAMCLMedical,camcl_medical,708x1024,True,True,8728455,8.728,8728455,83.186,41.593
+DRFNetBaseline,drfnet_baseline,708x1024,False,False,21417285,21.417,21417285,107.392,53.696
+CSANetSmall,csanet_small,708x1024,True,True,4690244,4.69,4690244,11.508,5.754
+CSANetLarge,csanet_large,708x1024,True,True,29451533,29.452,29451533,69.838,34.919

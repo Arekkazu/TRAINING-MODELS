@@ -1,0 +1,25 @@
+\begin{table}[htbp]
+\centering
+\small
+\caption{Overall test performance (mean ± SD across seeds)}
+\label{tab:table_overall}
+\begin{tabular}{lccccccc}
+\toprule
+Model & Seeds & Accuracy (mean $\pm$ SD) & Macro sensitivity (mean $\pm$ SD) & Macro specificity (mean $\pm$ SD) & Macro F1 (mean $\pm$ SD) & Macro AUC (OvR) (mean $\pm$ SD) & QWK (mean $\pm$ SD) \\
+\midrule
+A0 & 3 & 0.415 $\pm$ 0.140 & 0.398 $\pm$ 0.066 & 0.871 $\pm$ 0.031 & 0.313 $\pm$ 0.071 & 0.702 $\pm$ 0.021 & 0.776 $\pm$ 0.053 \\
+A1 & 3 & 0.405 $\pm$ 0.182 & 0.396 $\pm$ 0.066 & 0.868 $\pm$ 0.040 & 0.320 $\pm$ 0.067 & 0.698 $\pm$ 0.033 & 0.767 $\pm$ 0.061 \\
+A2 & 3 & 0.438 $\pm$ 0.116 & 0.411 $\pm$ 0.040 & 0.874 $\pm$ 0.026 & 0.338 $\pm$ 0.046 & 0.732 $\pm$ 0.023 & 0.784 $\pm$ 0.047 \\
+A3 & 3 & 0.495 $\pm$ 0.095 & 0.434 $\pm$ 0.034 & 0.887 $\pm$ 0.019 & 0.344 $\pm$ 0.038 & 0.713 $\pm$ 0.013 & 0.781 $\pm$ 0.031 \\
+A4 & 5 & 0.431 $\pm$ 0.122 & 0.408 $\pm$ 0.045 & 0.874 $\pm$ 0.027 & 0.325 $\pm$ 0.044 & 0.701 $\pm$ 0.023 & 0.778 $\pm$ 0.041 \\
+A5 & 3 & 0.394 $\pm$ 0.107 & 0.398 $\pm$ 0.038 & 0.865 $\pm$ 0.024 & 0.323 $\pm$ 0.044 & 0.706 $\pm$ 0.035 & 0.768 $\pm$ 0.056 \\
+A6 & 3 & 0.499 $\pm$ 0.082 & 0.437 $\pm$ 0.029 & 0.887 $\pm$ 0.019 & 0.362 $\pm$ 0.026 & 0.740 $\pm$ 0.027 & 0.800 $\pm$ 0.027 \\
+AGCNNMedical & 3 & 0.309 $\pm$ 0.139 & 0.373 $\pm$ 0.055 & 0.844 $\pm$ 0.032 & 0.288 $\pm$ 0.047 & 0.706 $\pm$ 0.033 & 0.703 $\pm$ 0.021 \\
+CAMCLMedical & 3 & 0.389 $\pm$ 0.062 & 0.385 $\pm$ 0.023 & 0.863 $\pm$ 0.014 & 0.307 $\pm$ 0.017 & 0.740 $\pm$ 0.002 & 0.737 $\pm$ 0.032 \\
+DRFNetBaseline & 3 & 0.291 $\pm$ 0.069 & 0.347 $\pm$ 0.004 & 0.842 $\pm$ 0.015 & 0.271 $\pm$ 0.020 & 0.693 $\pm$ 0.024 & 0.729 $\pm$ 0.025 \\
+EfficientNetB3Plain & 3 & 0.575 $\pm$ 0.032 & 0.460 $\pm$ 0.020 & 0.905 $\pm$ 0.007 & 0.358 $\pm$ 0.015 & 0.717 $\pm$ 0.021 & 0.805 $\pm$ 0.016 \\
+MARRNetMedical & 5 & 0.421 $\pm$ 0.090 & 0.391 $\pm$ 0.033 & 0.871 $\pm$ 0.021 & 0.309 $\pm$ 0.032 & 0.705 $\pm$ 0.044 & 0.752 $\pm$ 0.036 \\
+\bottomrule
+\end{tabular}
+\par\smallskip\footnotesize Estimates with 95\% CI are in the CSV (Seed-aggregated: mean over each configuration's seeds; 95\% CI from a two-level bootstrap (patients within grade strata x seeds, B = 2000). Single-seed (seed 42) estimates with Wilson CIs: metrics\_long.csv.) SD uses ddof = 1.
+\end{table}

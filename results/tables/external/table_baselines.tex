@@ -1,0 +1,57 @@
+\begin{table}[htbp]
+\centering
+\small
+\caption{Paired comparison of A4 with baselines}
+\label{tab:table_baselines}
+\begin{tabular}{lccccccccc}
+\toprule
+Comparison & Endpoint & n & A & B & $\Delta$ (A$-$B) [95\% CI] & Test & Statistic & p & p (Holm) \\
+\midrule
+A4 vs A0 & accuracy & 3504 & 0.431 & 0.415 & 0.016 [-0.136, 0.177] & Bootstrap & -- & 0.867 & 1.000 \\
+A4 vs A0 & sens\_1 & 3504 & 0.038 & 0.050 & -0.012 [-0.047, 0.018] & Bootstrap & -- & 0.474 & 1.000 \\
+A4 vs A0 & auc\_macro & 3504 & 0.701 & 0.702 & -0.000 [-0.027, 0.027] & Bootstrap & -- & 0.992 & 1.000 \\
+A4 vs A0 & qwk & 3504 & 0.778 & 0.776 & 0.002 [-0.053, 0.059] & Bootstrap & -- & 0.963 & 1.000 \\
+A4 vs A1 & accuracy & 3504 & 0.431 & 0.405 & 0.026 [-0.148, 0.228] & Bootstrap & -- & 0.819 & 1.000 \\
+A4 vs A1 & sens\_1 & 3504 & 0.038 & 0.031 & 0.007 [-0.015, 0.027] & Bootstrap & -- & 0.438 & 1.000 \\
+A4 vs A1 & auc\_macro & 3504 & 0.701 & 0.698 & 0.004 [-0.029, 0.042] & Bootstrap & -- & 0.902 & 1.000 \\
+A4 vs A1 & qwk & 3504 & 0.778 & 0.767 & 0.011 [-0.048, 0.078] & Bootstrap & -- & 0.791 & 1.000 \\
+A4 vs A2 & accuracy & 3504 & 0.431 & 0.438 & -0.007 [-0.143, 0.140] & Bootstrap & -- & 0.902 & 1.000 \\
+A4 vs A2 & sens\_1 & 3504 & 0.038 & 0.060 & -0.022 [-0.054, 0.006] & Bootstrap & -- & 0.141 & 1.000 \\
+A4 vs A2 & auc\_macro & 3504 & 0.701 & 0.732 & -0.031 [-0.060, -0.003] & Bootstrap & -- & 0.032 & 1.000 \\
+A4 vs A2 & qwk & 3504 & 0.778 & 0.784 & -0.006 [-0.056, 0.049] & Bootstrap & -- & 0.800 & 1.000 \\
+A4 vs A3 & accuracy & 3504 & 0.431 & 0.495 & -0.063 [-0.190, 0.065] & Bootstrap & -- & 0.336 & 1.000 \\
+A4 vs A3 & sens\_1 & 3504 & 0.038 & 0.033 & 0.005 [-0.025, 0.032] & Bootstrap & -- & 0.678 & 1.000 \\
+A4 vs A3 & auc\_macro & 3504 & 0.701 & 0.713 & -0.011 [-0.032, 0.010] & Bootstrap & -- & 0.314 & 1.000 \\
+A4 vs A3 & qwk & 3504 & 0.778 & 0.781 & -0.003 [-0.047, 0.039] & Bootstrap & -- & 0.906 & 1.000 \\
+A4 vs A5 & accuracy & 3504 & 0.431 & 0.394 & 0.037 [-0.100, 0.169] & Bootstrap & -- & 0.592 & 1.000 \\
+A4 vs A5 & sens\_1 & 3504 & 0.038 & 0.043 & -0.006 [-0.032, 0.017] & Bootstrap & -- & 0.704 & 1.000 \\
+A4 vs A5 & auc\_macro & 3504 & 0.701 & 0.706 & -0.004 [-0.037, 0.034] & Bootstrap & -- & 0.796 & 1.000 \\
+A4 vs A5 & qwk & 3504 & 0.778 & 0.768 & 0.010 [-0.048, 0.072] & Bootstrap & -- & 0.758 & 1.000 \\
+A4 vs A6 & accuracy & 3504 & 0.431 & 0.499 & -0.068 [-0.197, 0.046] & Bootstrap & -- & 0.262 & 1.000 \\
+A4 vs A6 & sens\_1 & 3504 & 0.038 & 0.064 & -0.026 [-0.065, 0.008] & Bootstrap & -- & 0.158 & 1.000 \\
+A4 vs A6 & auc\_macro & 3504 & 0.701 & 0.740 & -0.039 [-0.066, -0.006] & Bootstrap & -- & 0.025 & 1.000 \\
+A4 vs A6 & qwk & 3504 & 0.778 & 0.800 & -0.022 [-0.066, 0.015] & Bootstrap & -- & 0.296 & 1.000 \\
+A4 vs AGCNNMedical & accuracy & 3504 & 0.431 & 0.309 & 0.122 [-0.045, 0.272] & Bootstrap & -- & 0.132 & 1.000 \\
+A4 vs AGCNNMedical & sens\_1 & 3504 & 0.038 & 0.074 & -0.036 [-0.096, 0.015] & Bootstrap & -- & 0.214 & 1.000 \\
+A4 vs AGCNNMedical & auc\_macro & 3504 & 0.701 & 0.706 & -0.005 [-0.041, 0.031] & Bootstrap & -- & 0.844 & 1.000 \\
+A4 vs AGCNNMedical & qwk & 3504 & 0.778 & 0.703 & 0.075 [0.036, 0.110] & Bootstrap & -- & $<$0.001 & 0.044 \\
+A4 vs CAMCLMedical & accuracy & 3504 & 0.431 & 0.389 & 0.042 [-0.080, 0.147] & Bootstrap & -- & 0.461 & 1.000 \\
+A4 vs CAMCLMedical & sens\_1 & 3504 & 0.038 & 0.070 & -0.032 [-0.100, 0.019] & Bootstrap & -- & 0.377 & 1.000 \\
+A4 vs CAMCLMedical & auc\_macro & 3504 & 0.701 & 0.740 & -0.039 [-0.056, -0.018] & Bootstrap & -- & $<$0.001 & 0.044 \\
+A4 vs CAMCLMedical & qwk & 3504 & 0.778 & 0.737 & 0.041 [-0.005, 0.084] & Bootstrap & -- & 0.075 & 1.000 \\
+A4 vs DRFNetBaseline & accuracy & 3504 & 0.431 & 0.291 & 0.140 [0.023, 0.246] & Bootstrap & -- & 0.029 & 1.000 \\
+A4 vs DRFNetBaseline & sens\_1 & 3504 & 0.038 & 0.056 & -0.018 [-0.053, 0.015] & Bootstrap & -- & 0.289 & 1.000 \\
+A4 vs DRFNetBaseline & auc\_macro & 3504 & 0.701 & 0.693 & 0.009 [-0.020, 0.039] & Bootstrap & -- & 0.599 & 1.000 \\
+A4 vs DRFNetBaseline & qwk & 3504 & 0.778 & 0.729 & 0.050 [0.009, 0.087] & Bootstrap & -- & 0.022 & 0.902 \\
+A4 vs EfficientNetB3Plain & accuracy & 3504 & 0.431 & 0.575 & -0.144 [-0.251, -0.057] & Bootstrap & -- & $<$0.001 & 0.044 \\
+A4 vs EfficientNetB3Plain & sens\_1 & 3504 & 0.038 & 0.021 & 0.017 [-0.008, 0.041] & Bootstrap & -- & 0.167 & 1.000 \\
+A4 vs EfficientNetB3Plain & auc\_macro & 3504 & 0.701 & 0.717 & -0.015 [-0.041, 0.012] & Bootstrap & -- & 0.283 & 1.000 \\
+A4 vs EfficientNetB3Plain & qwk & 3504 & 0.778 & 0.805 & -0.027 [-0.064, 0.006] & Bootstrap & -- & 0.117 & 1.000 \\
+A4 vs MARRNetMedical & accuracy & 3504 & 0.431 & 0.421 & 0.011 [-0.117, 0.125] & Bootstrap & -- & 0.820 & 1.000 \\
+A4 vs MARRNetMedical & sens\_1 & 3504 & 0.038 & 0.039 & -0.001 [-0.021, 0.017] & Bootstrap & -- & 0.985 & 1.000 \\
+A4 vs MARRNetMedical & auc\_macro & 3504 & 0.701 & 0.705 & -0.003 [-0.044, 0.034] & Bootstrap & -- & 0.868 & 1.000 \\
+A4 vs MARRNetMedical & qwk & 3504 & 0.778 & 0.752 & 0.026 [-0.020, 0.069] & Bootstrap & -- & 0.242 & 1.000 \\
+\bottomrule
+\end{tabular}
+\par\smallskip\footnotesize Seed-aggregated comparison: $\Delta$ = difference of seed-mean metrics; CI and p from a two-level bootstrap (patients within grade strata, identical for both models, x seeds resampled per model; B = 2000). Holm-Bonferroni within each family. The single-seed analysis (seed 42; McNemar/DeLong) is in comparisons\_all.csv as a sensitivity analysis.
+\end{table}

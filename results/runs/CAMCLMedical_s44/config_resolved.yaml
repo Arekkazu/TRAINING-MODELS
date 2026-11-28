@@ -1,0 +1,107 @@
+model:
+  name: CAMCLMedical
+  pretrained: true
+  use_attention: true
+  use_prior_injection: true
+  prior_type: anatomical
+  attention_blocks: null
+  alpha0: 0.592024993158957
+  gamma0: 0.8399287146477399
+  dropout: 0.4136414400244389
+  reduction: 16
+  hidden_dim: 512
+dataset_name: eyepacs
+paths:
+  manifest: data/manifest.csv
+  norm_stats: data/norm_stats.json
+  data_root: dataset/fused_dataset
+  cache_dir: data/cache
+  results_dir: results
+bo:
+  norm_stats: data/norm_stats_512.json
+  image_size:
+  - 512
+  - 736
+  batch_size: 8
+seed: 44
+exp_id: CAMCLMedical_s44
+hparams_file: results/bo_CAMCLMedical/best_params_CAMCLMedical.yaml
+overwrite: false
+data:
+  image_size:
+  - 708
+  - 1024
+  num_classes: 5
+  fov_crop: true
+  use_cache: true
+  num_workers: 4
+  max_per_class: null
+augmentation:
+  enabled: true
+  rotate_limit: 8.0
+  scale_min: 0.9
+  scale_max: 1.1
+  brightness_limit: 0.1
+  noise_std_min: 0.01
+  noise_std_max: 0.03
+prior:
+  sigma_macula_frac: 0.06426
+  sigma_disc_frac: 0.0482
+  vessel_radial_sigma_frac: 0.41128
+  vessel_branches: 8
+  vessel_angular_width: 0.1
+  disc_x_frac: 0.75
+  w_disc: 0.8
+  w_vessels: 0.6
+  centered_sigma_frac: 0.2
+  low_confidence: none
+  low_confidence_threshold: 0.0
+  high_confidence_threshold: null
+  disc_heuristic: v2
+loss:
+  label_smoothing: 0.1
+  class_weights: null
+  use_alignment_loss: true
+  lambda_att: 0.25918647984950804
+train:
+  epochs: 100
+  batch_size: 4
+  effective_batch_size: 16
+  accumulate_grad_batches: 4
+  optimizer: adamw
+  lr: 4.8027949092236435e-05
+  weight_decay: 2.896219504485029e-06
+  scheduler: cosine
+  eta_min: 0.0
+  early_stopping_patience: 10
+  monitor: val_ce
+  amp: true
+  grad_clip: 1.0
+  deterministic: true
+  max_train_batches: null
+  max_val_batches: null
+  device: auto
+eval:
+  splits:
+  - val
+  - test
+  batch_size: 16
+  checkpoint: null
+optuna:
+  n_trials: 30
+  sampler_seed: 42
+  epochs_per_trial: 10
+  max_train_batches: null
+  max_val_batches: null
+  pruner_startup_trials: 5
+  pruner_warmup_epochs: 3
+  study_name: bo_CAMCLMedical
+  out_dir: results/bo_CAMCLMedical
+hparams_applied:
+  train.lr: 4.8027949092236435e-05
+  train.weight_decay: 2.896219504485029e-06
+  model.alpha0: 0.592024993158957
+  model.gamma0: 0.8399287146477399
+  loss.lambda_att: 0.25918647984950804
+  model.dropout: 0.4136414400244389
+hparams_overridden_by_cli: []

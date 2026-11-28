@@ -14,14 +14,21 @@
 # --- Experiment results (local; only final tables are versioned) ---
 /results/*
 !/results/tables/
+!/results/README.md
 !/results/disc_validation/
 !/results/provenance/
-# IDRiD lesion-localisation analysis: protocol + tables only (per-image CSVs,
-# maps and overlays stay local; overlays contain IDRiD images)
+# Per-image predictions and run metadata (no images, no checkpoints), image
+# quality scores and model complexity: enough to recompute every table
+!/results/runs/
+!/results/quality/
+!/results/complexity/
+# IDRiD lesion-localisation analysis: protocol, tables and per-image scores
+# (maps and overlays stay local; overlays contain IDRiD images)
 !/results/localization_idrid/
 /results/localization_idrid/*
 !/results/localization_idrid/PROTOCOL.md
 !/results/localization_idrid/tables/
+!/results/localization_idrid/per_image/
 # Error galleries contain retinal images from Kaggle datasets (EyePACS, APTOS):
 # not redistributed in this repository; regenerate with
 # scripts/validate_disc_heuristic.py --gallery (kept locally / supplementary).
@@ -40,6 +47,7 @@ docs/
 outputs/
 experiments/
 runs/
+!/results/runs/
 logs/
 *.log
 

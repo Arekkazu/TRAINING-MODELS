@@ -1,0 +1,4 @@
+test,endpoint,h0,group_a,group_b,n_images,n_patients,estimate_a,estimate_b,difference,ci_low,ci_high,statistic,p_value,p_adjusted,family,resampling_unit,correction,x_prediction_agreement,x_b,x_c
+McNemar exact (binomial),accuracy,Quantised and FP32 models have equal accuracy,A4[fp16],A4[fp32],531,432,0.4858757062146893,0.4858757062146893,0.0,,,0.0,1.0,1.0,deployment,,"Holm-Bonferroni (family 'deployment', m=3)",0.9962335216572504,0,0
+McNemar exact (binomial),accuracy,Quantised and FP32 models have equal accuracy,A4[fp32_cpu],A4[fp32],531,432,0.4858757062146893,0.4858757062146893,0.0,,,0.0,1.0,1.0,deployment,,"Holm-Bonferroni (family 'deployment', m=3)",1.0,0,0
+McNemar exact (binomial),accuracy,Quantised and FP32 models have equal accuracy,A4[int8],A4[fp32],531,432,0.3088512241054614,0.4858757062146893,-0.1770244821092279,,,38.0,2.309659346625795e-13,6.928978039877385e-13,deployment,,"Holm-Bonferroni (family 'deployment', m=3)",0.4613935969868173,38,132

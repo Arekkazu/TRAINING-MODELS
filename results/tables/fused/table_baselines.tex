@@ -1,0 +1,17 @@
+\begin{table}[htbp]
+\centering
+\small
+\caption{Paired comparison of fused_A4 with baselines}
+\label{tab:table_baselines}
+\begin{tabular}{lccccccccc}
+\toprule
+Comparison & Endpoint & n & A & B & $\Delta$ (A$-$B) [95\% CI] & Test & Statistic & p & p (Holm) \\
+\midrule
+fused\_A4 vs fused\_EfficientNetB3Plain & accuracy & 526 & 0.528 & 0.535 & -0.008 [-0.052, 0.037] & Bootstrap & -- & 0.739 & 1.000 \\
+fused\_A4 vs fused\_EfficientNetB3Plain & sens\_1 & 526 & 0.405 & 0.434 & -0.029 [-0.261, 0.236] & Bootstrap & -- & 0.790 & 1.000 \\
+fused\_A4 vs fused\_EfficientNetB3Plain & auc\_macro & 526 & 0.842 & 0.851 & -0.009 [-0.026, 0.007] & Bootstrap & -- & 0.289 & 1.000 \\
+fused\_A4 vs fused\_EfficientNetB3Plain & qwk & 526 & 0.733 & 0.750 & -0.016 [-0.068, 0.025] & Bootstrap & -- & 0.514 & 1.000 \\
+\bottomrule
+\end{tabular}
+\par\smallskip\footnotesize Seed-aggregated comparison: $\Delta$ = difference of seed-mean metrics; CI and p from a two-level bootstrap (patients within grade strata, identical for both models, x seeds resampled per model; B = 2000). Holm-Bonferroni within each family. The single-seed analysis (seed 42; McNemar/DeLong) is in comparisons\_all.csv as a sensitivity analysis.
+\end{table}

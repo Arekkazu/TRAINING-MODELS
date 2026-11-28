@@ -1,0 +1,38 @@
+\begin{table}[htbp]
+\centering
+\small
+\caption{Per-grade test performance of A5}
+\label{tab:table_main_A5}
+\begin{tabular}{lcccccc}
+\toprule
+Grade & n & Sensitivity & Specificity & Precision & F1 & AUC (OvR) \\
+\midrule
+0 (No DR) & 106 & 0.528 [0.234, 0.832] & 0.822 [0.680, 0.935] & 0.448 [0.375, 0.546] & 0.440 [0.297, 0.553] & 0.840 [0.808, 0.870] \\
+1 (Mild NPDR) & 106 & 0.377 [0.194, 0.576] & 0.867 [0.798, 0.925] & 0.411 [0.322, 0.494] & 0.377 [0.245, 0.495] & 0.810 [0.778, 0.841] \\
+2 (Moderate NPDR) & 108 & 0.370 [0.182, 0.543] & 0.857 [0.790, 0.931] & 0.400 [0.321, 0.484] & 0.364 [0.228, 0.480] & 0.726 [0.675, 0.776] \\
+3 (Severe NPDR) & 105 & 0.613 [0.497, 0.721] & 0.897 [0.866, 0.930] & 0.598 [0.521, 0.686] & 0.604 [0.523, 0.678] & 0.858 [0.812, 0.897] \\
+4 (PDR) & 106 & 0.613 [0.510, 0.721] & 0.930 [0.907, 0.951] & 0.687 [0.606, 0.765] & 0.648 [0.567, 0.726] & 0.895 [0.860, 0.929] \\
+Macro & 531 & 0.500 [0.462, 0.542] & 0.875 [0.865, 0.885] & 0.509 [0.466, 0.553] & 0.486 [0.437, 0.535] & 0.826 [0.805, 0.847] \\
+\bottomrule
+\end{tabular}
+\par\smallskip\footnotesize n = 531 images from 432 patients; seeds 42 43 44. Accuracy 0.500 [0.461, 0.541]; QWK 0.704 [0.652, 0.753]; referable DR (grade $\geq$ 2) sensitivity 0.825 [0.731, 0.901], specificity 0.813 [0.715, 0.915]. Seed-aggregated: mean over each configuration's seeds; 95\% CI from a two-level bootstrap (patients within grade strata x seeds, B = 2000). Single-seed (seed 42) estimates with Wilson CIs: metrics\_long.csv.
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Confusion matrix (counts) of A5, seed 42}
+\label{tab:confusion_A5}
+\begin{tabular}{lccccc}
+\toprule
+True grade & Pred 0 & Pred 1 & Pred 2 & Pred 3 & Pred 4 \\
+\midrule
+0 (No DR) & 92 & 6 & 4 & 0 & 4 \\
+1 (Mild NPDR) & 80 & 19 & 4 & 0 & 3 \\
+2 (Moderate NPDR) & 43 & 19 & 17 & 18 & 11 \\
+3 (Severe NPDR) & 11 & 5 & 16 & 63 & 10 \\
+4 (PDR) & 9 & 3 & 1 & 31 & 62 \\
+\bottomrule
+\end{tabular}
+\par\smallskip\footnotesize Rows: reference grade; columns: predicted grade.
+\end{table}

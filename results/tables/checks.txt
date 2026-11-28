@@ -1,0 +1,106 @@
+[A0 seed=42] INFO 99 patients contribute >1 image (max 2); McNemar/Wilson assume independent images, patient bootstrap and cluster-robust DeLong account for clustering
+[A0 seed=43] INFO 99 patients contribute >1 image (max 2); McNemar/Wilson assume independent images, patient bootstrap and cluster-robust DeLong account for clustering
+[A0 seed=44] INFO 99 patients contribute >1 image (max 2); McNemar/Wilson assume independent images, patient bootstrap and cluster-robust DeLong account for clustering
+[A1 seed=42] INFO 99 patients contribute >1 image (max 2); McNemar/Wilson assume independent images, patient bootstrap and cluster-robust DeLong account for clustering
+[A1 seed=43] INFO 99 patients contribute >1 image (max 2); McNemar/Wilson assume independent images, patient bootstrap and cluster-robust DeLong account for clustering
+[A1 seed=44] INFO 99 patients contribute >1 image (max 2); McNemar/Wilson assume independent images, patient bootstrap and cluster-robust DeLong account for clustering
+[A2 seed=42] INFO 99 patients contribute >1 image (max 2); McNemar/Wilson assume independent images, patient bootstrap and cluster-robust DeLong account for clustering
+[A2 seed=43] INFO 99 patients contribute >1 image (max 2); McNemar/Wilson assume independent images, patient bootstrap and cluster-robust DeLong account for clustering
+[A2 seed=44] INFO 99 patients contribute >1 image (max 2); McNemar/Wilson assume independent images, patient bootstrap and cluster-robust DeLong account for clustering
+[A3 seed=42] INFO 99 patients contribute >1 image (max 2); McNemar/Wilson assume independent images, patient bootstrap and cluster-robust DeLong account for clustering
+[A3 seed=43] INFO 99 patients contribute >1 image (max 2); McNemar/Wilson assume independent images, patient bootstrap and cluster-robust DeLong account for clustering
+[A3 seed=44] INFO 99 patients contribute >1 image (max 2); McNemar/Wilson assume independent images, patient bootstrap and cluster-robust DeLong account for clustering
+[A4 seed=42] INFO 99 patients contribute >1 image (max 2); McNemar/Wilson assume independent images, patient bootstrap and cluster-robust DeLong account for clustering
+[A4 seed=43] INFO 99 patients contribute >1 image (max 2); McNemar/Wilson assume independent images, patient bootstrap and cluster-robust DeLong account for clustering
+[A4 seed=44] INFO 99 patients contribute >1 image (max 2); McNemar/Wilson assume independent images, patient bootstrap and cluster-robust DeLong account for clustering
+[A4 seed=45] INFO 99 patients contribute >1 image (max 2); McNemar/Wilson assume independent images, patient bootstrap and cluster-robust DeLong account for clustering
+[A4 seed=46] INFO 99 patients contribute >1 image (max 2); McNemar/Wilson assume independent images, patient bootstrap and cluster-robust DeLong account for clustering
+[A4_lam0 seed=42] INFO 99 patients contribute >1 image (max 2); McNemar/Wilson assume independent images, patient bootstrap and cluster-robust DeLong account for clustering
+[A4_lam0 seed=43] INFO 99 patients contribute >1 image (max 2); McNemar/Wilson assume independent images, patient bootstrap and cluster-robust DeLong account for clustering
+[A4_lam0 seed=44] INFO 99 patients contribute >1 image (max 2); McNemar/Wilson assume independent images, patient bootstrap and cluster-robust DeLong account for clustering
+[A4_lam0.12 seed=42] INFO 99 patients contribute >1 image (max 2); McNemar/Wilson assume independent images, patient bootstrap and cluster-robust DeLong account for clustering
+[A4_lam0.12 seed=43] INFO 99 patients contribute >1 image (max 2); McNemar/Wilson assume independent images, patient bootstrap and cluster-robust DeLong account for clustering
+[A4_lam0.12 seed=44] INFO 99 patients contribute >1 image (max 2); McNemar/Wilson assume independent images, patient bootstrap and cluster-robust DeLong account for clustering
+[A4_lam0.3 seed=42] INFO 99 patients contribute >1 image (max 2); McNemar/Wilson assume independent images, patient bootstrap and cluster-robust DeLong account for clustering
+[A4_lam0.3 seed=43] INFO 99 patients contribute >1 image (max 2); McNemar/Wilson assume independent images, patient bootstrap and cluster-robust DeLong account for clustering
+[A4_lam0.3 seed=44] INFO 99 patients contribute >1 image (max 2); McNemar/Wilson assume independent images, patient bootstrap and cluster-robust DeLong account for clustering
+[A4_lam0.5 seed=42] INFO 99 patients contribute >1 image (max 2); McNemar/Wilson assume independent images, patient bootstrap and cluster-robust DeLong account for clustering
+[A4_lam0.5 seed=43] INFO 99 patients contribute >1 image (max 2); McNemar/Wilson assume independent images, patient bootstrap and cluster-robust DeLong account for clustering
+[A4_lam0.5 seed=44] INFO 99 patients contribute >1 image (max 2); McNemar/Wilson assume independent images, patient bootstrap and cluster-robust DeLong account for clustering
+[A5 seed=42] INFO 99 patients contribute >1 image (max 2); McNemar/Wilson assume independent images, patient bootstrap and cluster-robust DeLong account for clustering
+[A5 seed=43] INFO 99 patients contribute >1 image (max 2); McNemar/Wilson assume independent images, patient bootstrap and cluster-robust DeLong account for clustering
+[A5 seed=44] INFO 99 patients contribute >1 image (max 2); McNemar/Wilson assume independent images, patient bootstrap and cluster-robust DeLong account for clustering
+[A6 seed=42] INFO 99 patients contribute >1 image (max 2); McNemar/Wilson assume independent images, patient bootstrap and cluster-robust DeLong account for clustering
+[A6 seed=43] INFO 99 patients contribute >1 image (max 2); McNemar/Wilson assume independent images, patient bootstrap and cluster-robust DeLong account for clustering
+[A6 seed=44] INFO 99 patients contribute >1 image (max 2); McNemar/Wilson assume independent images, patient bootstrap and cluster-robust DeLong account for clustering
+[AGCNNMedical seed=42] INFO 99 patients contribute >1 image (max 2); McNemar/Wilson assume independent images, patient bootstrap and cluster-robust DeLong account for clustering
+[AGCNNMedical seed=43] INFO 99 patients contribute >1 image (max 2); McNemar/Wilson assume independent images, patient bootstrap and cluster-robust DeLong account for clustering
+[AGCNNMedical seed=44] INFO 99 patients contribute >1 image (max 2); McNemar/Wilson assume independent images, patient bootstrap and cluster-robust DeLong account for clustering
+[CAMCLMedical seed=42] INFO 99 patients contribute >1 image (max 2); McNemar/Wilson assume independent images, patient bootstrap and cluster-robust DeLong account for clustering
+[CAMCLMedical seed=43] INFO 99 patients contribute >1 image (max 2); McNemar/Wilson assume independent images, patient bootstrap and cluster-robust DeLong account for clustering
+[CAMCLMedical seed=44] INFO 99 patients contribute >1 image (max 2); McNemar/Wilson assume independent images, patient bootstrap and cluster-robust DeLong account for clustering
+[DRFNetBaseline seed=42] INFO 99 patients contribute >1 image (max 2); McNemar/Wilson assume independent images, patient bootstrap and cluster-robust DeLong account for clustering
+[DRFNetBaseline seed=43] INFO 99 patients contribute >1 image (max 2); McNemar/Wilson assume independent images, patient bootstrap and cluster-robust DeLong account for clustering
+[DRFNetBaseline seed=44] INFO 99 patients contribute >1 image (max 2); McNemar/Wilson assume independent images, patient bootstrap and cluster-robust DeLong account for clustering
+[EfficientNetB3Plain seed=42] INFO 99 patients contribute >1 image (max 2); McNemar/Wilson assume independent images, patient bootstrap and cluster-robust DeLong account for clustering
+[EfficientNetB3Plain seed=43] INFO 99 patients contribute >1 image (max 2); McNemar/Wilson assume independent images, patient bootstrap and cluster-robust DeLong account for clustering
+[EfficientNetB3Plain seed=44] INFO 99 patients contribute >1 image (max 2); McNemar/Wilson assume independent images, patient bootstrap and cluster-robust DeLong account for clustering
+[MARRNetMedical seed=42] INFO 99 patients contribute >1 image (max 2); McNemar/Wilson assume independent images, patient bootstrap and cluster-robust DeLong account for clustering
+[MARRNetMedical seed=43] INFO 99 patients contribute >1 image (max 2); McNemar/Wilson assume independent images, patient bootstrap and cluster-robust DeLong account for clustering
+[MARRNetMedical seed=44] INFO 99 patients contribute >1 image (max 2); McNemar/Wilson assume independent images, patient bootstrap and cluster-robust DeLong account for clustering
+[MARRNetMedical seed=45] INFO 99 patients contribute >1 image (max 2); McNemar/Wilson assume independent images, patient bootstrap and cluster-robust DeLong account for clustering
+[MARRNetMedical seed=46] INFO 99 patients contribute >1 image (max 2); McNemar/Wilson assume independent images, patient bootstrap and cluster-robust DeLong account for clustering
+[A0 seed=42] INFO test set not balanced (counts [106, 106, 108, 105, 106]): accuracy != macro-sensitivity in general
+[A0 seed=43] INFO test set not balanced (counts [106, 106, 108, 105, 106]): accuracy != macro-sensitivity in general
+[A0 seed=44] INFO test set not balanced (counts [106, 106, 108, 105, 106]): accuracy != macro-sensitivity in general
+[A1 seed=42] INFO test set not balanced (counts [106, 106, 108, 105, 106]): accuracy != macro-sensitivity in general
+[A1 seed=43] INFO test set not balanced (counts [106, 106, 108, 105, 106]): accuracy != macro-sensitivity in general
+[A1 seed=44] INFO test set not balanced (counts [106, 106, 108, 105, 106]): accuracy != macro-sensitivity in general
+[A2 seed=42] INFO test set not balanced (counts [106, 106, 108, 105, 106]): accuracy != macro-sensitivity in general
+[A2 seed=43] INFO test set not balanced (counts [106, 106, 108, 105, 106]): accuracy != macro-sensitivity in general
+[A2 seed=44] INFO test set not balanced (counts [106, 106, 108, 105, 106]): accuracy != macro-sensitivity in general
+[A3 seed=42] INFO test set not balanced (counts [106, 106, 108, 105, 106]): accuracy != macro-sensitivity in general
+[A3 seed=43] INFO test set not balanced (counts [106, 106, 108, 105, 106]): accuracy != macro-sensitivity in general
+[A3 seed=44] INFO test set not balanced (counts [106, 106, 108, 105, 106]): accuracy != macro-sensitivity in general
+[A4 seed=42] INFO test set not balanced (counts [106, 106, 108, 105, 106]): accuracy != macro-sensitivity in general
+[A4 seed=43] INFO test set not balanced (counts [106, 106, 108, 105, 106]): accuracy != macro-sensitivity in general
+[A4 seed=44] INFO test set not balanced (counts [106, 106, 108, 105, 106]): accuracy != macro-sensitivity in general
+[A4 seed=45] INFO test set not balanced (counts [106, 106, 108, 105, 106]): accuracy != macro-sensitivity in general
+[A4 seed=46] INFO test set not balanced (counts [106, 106, 108, 105, 106]): accuracy != macro-sensitivity in general
+[A4_lam0 seed=42] INFO test set not balanced (counts [106, 106, 108, 105, 106]): accuracy != macro-sensitivity in general
+[A4_lam0 seed=43] INFO test set not balanced (counts [106, 106, 108, 105, 106]): accuracy != macro-sensitivity in general
+[A4_lam0 seed=44] INFO test set not balanced (counts [106, 106, 108, 105, 106]): accuracy != macro-sensitivity in general
+[A4_lam0.12 seed=42] INFO test set not balanced (counts [106, 106, 108, 105, 106]): accuracy != macro-sensitivity in general
+[A4_lam0.12 seed=43] INFO test set not balanced (counts [106, 106, 108, 105, 106]): accuracy != macro-sensitivity in general
+[A4_lam0.12 seed=44] INFO test set not balanced (counts [106, 106, 108, 105, 106]): accuracy != macro-sensitivity in general
+[A4_lam0.3 seed=42] INFO test set not balanced (counts [106, 106, 108, 105, 106]): accuracy != macro-sensitivity in general
+[A4_lam0.3 seed=43] INFO test set not balanced (counts [106, 106, 108, 105, 106]): accuracy != macro-sensitivity in general
+[A4_lam0.3 seed=44] INFO test set not balanced (counts [106, 106, 108, 105, 106]): accuracy != macro-sensitivity in general
+[A4_lam0.5 seed=42] INFO test set not balanced (counts [106, 106, 108, 105, 106]): accuracy != macro-sensitivity in general
+[A4_lam0.5 seed=43] INFO test set not balanced (counts [106, 106, 108, 105, 106]): accuracy != macro-sensitivity in general
+[A4_lam0.5 seed=44] INFO test set not balanced (counts [106, 106, 108, 105, 106]): accuracy != macro-sensitivity in general
+[A5 seed=42] INFO test set not balanced (counts [106, 106, 108, 105, 106]): accuracy != macro-sensitivity in general
+[A5 seed=43] INFO test set not balanced (counts [106, 106, 108, 105, 106]): accuracy != macro-sensitivity in general
+[A5 seed=44] INFO test set not balanced (counts [106, 106, 108, 105, 106]): accuracy != macro-sensitivity in general
+[A6 seed=42] INFO test set not balanced (counts [106, 106, 108, 105, 106]): accuracy != macro-sensitivity in general
+[A6 seed=43] INFO test set not balanced (counts [106, 106, 108, 105, 106]): accuracy != macro-sensitivity in general
+[A6 seed=44] INFO test set not balanced (counts [106, 106, 108, 105, 106]): accuracy != macro-sensitivity in general
+[AGCNNMedical seed=42] INFO test set not balanced (counts [106, 106, 108, 105, 106]): accuracy != macro-sensitivity in general
+[AGCNNMedical seed=43] INFO test set not balanced (counts [106, 106, 108, 105, 106]): accuracy != macro-sensitivity in general
+[AGCNNMedical seed=44] INFO test set not balanced (counts [106, 106, 108, 105, 106]): accuracy != macro-sensitivity in general
+[CAMCLMedical seed=42] INFO test set not balanced (counts [106, 106, 108, 105, 106]): accuracy != macro-sensitivity in general
+[CAMCLMedical seed=43] INFO test set not balanced (counts [106, 106, 108, 105, 106]): accuracy != macro-sensitivity in general
+[CAMCLMedical seed=44] INFO test set not balanced (counts [106, 106, 108, 105, 106]): accuracy != macro-sensitivity in general
+[DRFNetBaseline seed=42] INFO test set not balanced (counts [106, 106, 108, 105, 106]): accuracy != macro-sensitivity in general
+[DRFNetBaseline seed=43] INFO test set not balanced (counts [106, 106, 108, 105, 106]): accuracy != macro-sensitivity in general
+[DRFNetBaseline seed=44] INFO test set not balanced (counts [106, 106, 108, 105, 106]): accuracy != macro-sensitivity in general
+[EfficientNetB3Plain seed=42] INFO test set not balanced (counts [106, 106, 108, 105, 106]): accuracy != macro-sensitivity in general
+[EfficientNetB3Plain seed=43] INFO test set not balanced (counts [106, 106, 108, 105, 106]): accuracy != macro-sensitivity in general
+[EfficientNetB3Plain seed=44] INFO test set not balanced (counts [106, 106, 108, 105, 106]): accuracy != macro-sensitivity in general
+[MARRNetMedical seed=42] INFO test set not balanced (counts [106, 106, 108, 105, 106]): accuracy != macro-sensitivity in general
+[MARRNetMedical seed=43] INFO test set not balanced (counts [106, 106, 108, 105, 106]): accuracy != macro-sensitivity in general
+[MARRNetMedical seed=44] INFO test set not balanced (counts [106, 106, 108, 105, 106]): accuracy != macro-sensitivity in general
+[MARRNetMedical seed=45] INFO test set not balanced (counts [106, 106, 108, 105, 106]): accuracy != macro-sensitivity in general
+[MARRNetMedical seed=46] INFO test set not balanced (counts [106, 106, 108, 105, 106]): accuracy != macro-sensitivity in general
+
+0 FAIL, 104 other messages

@@ -1,0 +1,15 @@
+\begin{table}[htbp]
+\centering
+\small
+\caption{Overall test performance (mean ± SD across seeds)}
+\label{tab:table_overall}
+\begin{tabular}{lccccccc}
+\toprule
+Model & Seeds & Accuracy (mean $\pm$ SD) & Macro sensitivity (mean $\pm$ SD) & Macro specificity (mean $\pm$ SD) & Macro F1 (mean $\pm$ SD) & Macro AUC (OvR) (mean $\pm$ SD) & QWK (mean $\pm$ SD) \\
+\midrule
+fused\_A4 & 3 & 0.528 $\pm$ 0.032 & 0.527 $\pm$ 0.031 & 0.882 $\pm$ 0.008 & 0.514 $\pm$ 0.035 & 0.842 $\pm$ 0.010 & 0.733 $\pm$ 0.035 \\
+fused\_EfficientNetB3Plain & 3 & 0.535 $\pm$ 0.008 & 0.535 $\pm$ 0.008 & 0.884 $\pm$ 0.002 & 0.527 $\pm$ 0.013 & 0.851 $\pm$ 0.005 & 0.750 $\pm$ 0.013 \\
+\bottomrule
+\end{tabular}
+\par\smallskip\footnotesize Estimates with 95\% CI are in the CSV (Seed-aggregated: mean over each configuration's seeds; 95\% CI from a two-level bootstrap (patients within grade strata x seeds, B = 2000). Single-seed (seed 42) estimates with Wilson CIs: metrics\_long.csv.) SD uses ddof = 1.
+\end{table}

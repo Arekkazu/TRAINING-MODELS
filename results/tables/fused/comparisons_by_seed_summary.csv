@@ -1,0 +1,5 @@
+group_a,group_b,endpoint,n_seeds,n_significant_holm,mean_difference,sd_difference
+fused_A4,fused_EfficientNetB3Plain,accuracy,3,0,-0.007604562737642558,0.03422053231939162
+fused_A4,fused_EfficientNetB3Plain,auc_macro,3,0,-0.009003023017387831,0.011690640840801526
+fused_A4,fused_EfficientNetB3Plain,qwk,3,0,-0.016268119052158043,0.041646528305272025
+fused_A4,fused_EfficientNetB3Plain,sens_1,3,1,-0.02912621359223298,0.21469266395627168

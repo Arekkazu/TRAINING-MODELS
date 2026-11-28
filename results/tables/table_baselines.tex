@@ -1,0 +1,33 @@
+\begin{table}[htbp]
+\centering
+\small
+\caption{Paired comparison of A4 with baselines}
+\label{tab:table_baselines}
+\begin{tabular}{lccccccccc}
+\toprule
+Comparison & Endpoint & n & A & B & $\Delta$ (A$-$B) [95\% CI] & Test & Statistic & p & p (Holm) \\
+\midrule
+A4 vs AGCNNMedical & accuracy & 531 & 0.516 & 0.512 & 0.004 [-0.039, 0.046] & Bootstrap & -- & 0.842 & 1.000 \\
+A4 vs AGCNNMedical & sens\_1 & 531 & 0.428 & 0.585 & -0.157 [-0.422, 0.092] & Bootstrap & -- & 0.266 & 1.000 \\
+A4 vs AGCNNMedical & auc\_macro & 531 & 0.830 & 0.821 & 0.010 [-0.006, 0.024] & Bootstrap & -- & 0.213 & 1.000 \\
+A4 vs AGCNNMedical & qwk & 531 & 0.721 & 0.713 & 0.008 [-0.040, 0.053] & Bootstrap & -- & 0.723 & 1.000 \\
+A4 vs CAMCLMedical & accuracy & 531 & 0.516 & 0.543 & -0.027 [-0.067, 0.016] & Bootstrap & -- & 0.188 & 1.000 \\
+A4 vs CAMCLMedical & sens\_1 & 531 & 0.428 & 0.513 & -0.084 [-0.299, 0.099] & Bootstrap & -- & 0.424 & 1.000 \\
+A4 vs CAMCLMedical & auc\_macro & 531 & 0.830 & 0.839 & -0.008 [-0.024, 0.006] & Bootstrap & -- & 0.265 & 1.000 \\
+A4 vs CAMCLMedical & qwk & 531 & 0.721 & 0.762 & -0.041 [-0.083, 0.000] & Bootstrap & -- & 0.054 & 0.972 \\
+A4 vs DRFNetBaseline & accuracy & 531 & 0.516 & 0.531 & -0.015 [-0.060, 0.032] & Bootstrap & -- & 0.525 & 1.000 \\
+A4 vs DRFNetBaseline & sens\_1 & 531 & 0.428 & 0.513 & -0.084 [-0.314, 0.129] & Bootstrap & -- & 0.478 & 1.000 \\
+A4 vs DRFNetBaseline & auc\_macro & 531 & 0.830 & 0.837 & -0.007 [-0.022, 0.009] & Bootstrap & -- & 0.431 & 1.000 \\
+A4 vs DRFNetBaseline & qwk & 531 & 0.721 & 0.768 & -0.047 [-0.093, -0.003] & Bootstrap & -- & 0.037 & 0.703 \\
+A4 vs EfficientNetB3Plain & accuracy & 531 & 0.516 & 0.513 & 0.003 [-0.041, 0.049] & Bootstrap & -- & 0.862 & 1.000 \\
+A4 vs EfficientNetB3Plain & sens\_1 & 531 & 0.428 & 0.085 & 0.343 [0.131, 0.522] & Bootstrap & -- & 0.002 & 0.040 \\
+A4 vs EfficientNetB3Plain & auc\_macro & 531 & 0.830 & 0.832 & -0.002 [-0.015, 0.012] & Bootstrap & -- & 0.835 & 1.000 \\
+A4 vs EfficientNetB3Plain & qwk & 531 & 0.721 & 0.734 & -0.013 [-0.057, 0.032] & Bootstrap & -- & 0.567 & 1.000 \\
+A4 vs MARRNetMedical & accuracy & 531 & 0.516 & 0.524 & -0.008 [-0.044, 0.025] & Bootstrap & -- & 0.685 & 1.000 \\
+A4 vs MARRNetMedical & sens\_1 & 531 & 0.428 & 0.402 & 0.026 [-0.194, 0.226] & Bootstrap & -- & 0.746 & 1.000 \\
+A4 vs MARRNetMedical & auc\_macro & 531 & 0.830 & 0.834 & -0.004 [-0.019, 0.011] & Bootstrap & -- & 0.648 & 1.000 \\
+A4 vs MARRNetMedical & qwk & 531 & 0.721 & 0.753 & -0.032 [-0.078, 0.012] & Bootstrap & -- & 0.143 & 1.000 \\
+\bottomrule
+\end{tabular}
+\par\smallskip\footnotesize Seed-aggregated comparison: $\Delta$ = difference of seed-mean metrics; CI and p from a two-level bootstrap (patients within grade strata, identical for both models, x seeds resampled per model; B = 2000). Holm-Bonferroni within each family. The single-seed analysis (seed 42; McNemar/DeLong) is in comparisons\_all.csv as a sensitivity analysis.
+\end{table}

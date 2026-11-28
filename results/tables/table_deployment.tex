@@ -1,0 +1,17 @@
+\begin{table}[htbp]
+\centering
+\small
+\caption{Deployment: precision variants}
+\label{tab:table_deployment}
+\begin{tabular}{lccccccccccccccccccccccc}
+\toprule
+source & variant & accuracy & f1\_macro & auc\_macro & n\_test & size\_mb & latency\_ms\_mean & latency\_ms\_std & n\_runs & warmup & batch\_size & device & hardware & image\_size & torch & threads & int8\_scope & preprocess\_ms\_mean & preprocess\_ms\_std & preprocess\_n\_images & preprocess\_note & calibration & quant\_engine \\
+\midrule
+results/A4\_s42 & fp32 & 0.4858757062146893 & 0.43195053306809966 & 0.8302197808942704 & 531 & 44.495 & 17.0765 & 0.0408 & 1000 & 50 & 1 & cuda & NVIDIA GeForce RTX 2080 Ti & [708, 1024] & 2.11.0+cu128 & nan & nan & 29.9824 & 2.5083 & 50 & CPU: FOV crop+resize, disc-side heuristic, prior lookup, normalisation; excludes file decoding; not included in latency\_ms\_* & nan & nan \\
+results/A4\_s42 & fp16 & 0.4858757062146893 & 0.4315070419928563 & 0.8298435720132362 & 531 & 22.352 & 11.3522 & 0.1458 & 1000 & 50 & 1 & cuda & NVIDIA GeForce RTX 2080 Ti & [708, 1024] & 2.11.0+cu128 & nan & nan & 29.9824 & 2.5083 & 50 & CPU: FOV crop+resize, disc-side heuristic, prior lookup, normalisation; excludes file decoding; not included in latency\_ms\_* & nan & nan \\
+results/A4\_s42 & int8 & 0.3088512241054614 & 0.23739483543695195 & 0.6820891895352619 & 531 & 12.546 & 155.437 & 2.3512 & 1000 & 50 & 1 & cpu & Intel(R) Core(TM) i9-9900K CPU @ 3.60GHz & [708, 1024] & 2.11.0+cu128 & 8.0 & partial: backbone INT8, anatomical attention modules FP32 & 29.9824 & 2.5083 & 50 & CPU: FOV crop+resize, disc-side heuristic, prior lookup, normalisation; excludes file decoding; not included in latency\_ms\_* & val split, 32 batches x 8 images & x86 \\
+results/A4\_s42 & fp32\_cpu & 0.4858757062146893 & 0.43195053306809966 & 0.8302197808942704 & 531 & 44.487 & 372.1609 & 1.6895 & 1000 & 50 & 1 & cpu & Intel(R) Core(TM) i9-9900K CPU @ 3.60GHz & [708, 1024] & 2.11.0+cu128 & 8.0 & nan & 29.9824 & 2.5083 & 50 & CPU: FOV crop+resize, disc-side heuristic, prior lookup, normalisation; excludes file decoding; not included in latency\_ms\_* & nan & nan \\
+\bottomrule
+\end{tabular}
+\par\smallskip\footnotesize Values as recorded in quantization.json by scripts/quantize\_benchmark.py.
+\end{table}

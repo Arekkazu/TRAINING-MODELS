@@ -1,0 +1,38 @@
+\begin{table}[htbp]
+\centering
+\small
+\caption{Per-grade test performance of AGCNNMedical}
+\label{tab:table_main_AGCNNMedical}
+\begin{tabular}{lcccccc}
+\toprule
+Grade & n & Sensitivity & Specificity & Precision & F1 & AUC (OvR) \\
+\midrule
+0 (No DR) & 106 & 0.321 [0.127, 0.619] & 0.916 [0.841, 0.969] & 0.491 [0.379, 0.617] & 0.352 [0.193, 0.544] & 0.851 [0.815, 0.883] \\
+1 (Mild NPDR) & 106 & 0.585 [0.381, 0.781] & 0.784 [0.707, 0.878] & 0.409 [0.354, 0.479] & 0.469 [0.383, 0.545] & 0.794 [0.760, 0.829] \\
+2 (Moderate NPDR) & 108 & 0.423 [0.336, 0.514] & 0.854 [0.815, 0.892] & 0.428 [0.360, 0.508] & 0.424 [0.354, 0.495] & 0.723 [0.668, 0.772] \\
+3 (Severe NPDR) & 105 & 0.625 [0.519, 0.730] & 0.905 [0.874, 0.935] & 0.619 [0.545, 0.703] & 0.621 [0.546, 0.691] & 0.861 [0.813, 0.902] \\
+4 (PDR) & 106 & 0.607 [0.477, 0.740] & 0.931 [0.886, 0.968] & 0.703 [0.590, 0.821] & 0.644 [0.556, 0.727] & 0.875 [0.828, 0.918] \\
+Macro & 531 & 0.512 [0.472, 0.556] & 0.878 [0.868, 0.889] & 0.530 [0.486, 0.579] & 0.502 [0.459, 0.546] & 0.821 [0.800, 0.843] \\
+\bottomrule
+\end{tabular}
+\par\smallskip\footnotesize n = 531 images from 432 patients; seeds 42 43 44. Accuracy 0.512 [0.471, 0.556]; QWK 0.713 [0.660, 0.765]; referable DR (grade $\geq$ 2) sensitivity 0.846 [0.796, 0.892], specificity 0.824 [0.764, 0.879]. Seed-aggregated: mean over each configuration's seeds; 95\% CI from a two-level bootstrap (patients within grade strata x seeds, B = 2000). Single-seed (seed 42) estimates with Wilson CIs: metrics\_long.csv.
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Confusion matrix (counts) of AGCNNMedical, seed 42}
+\label{tab:confusion_AGCNNMedical}
+\begin{tabular}{lccccc}
+\toprule
+True grade & Pred 0 & Pred 1 & Pred 2 & Pred 3 & Pred 4 \\
+\midrule
+0 (No DR) & 19 & 72 & 13 & 0 & 2 \\
+1 (Mild NPDR) & 13 & 61 & 31 & 1 & 0 \\
+2 (Moderate NPDR) & 7 & 16 & 48 & 21 & 16 \\
+3 (Severe NPDR) & 0 & 7 & 16 & 72 & 10 \\
+4 (PDR) & 0 & 7 & 11 & 26 & 62 \\
+\bottomrule
+\end{tabular}
+\par\smallskip\footnotesize Rows: reference grade; columns: predicted grade.
+\end{table}

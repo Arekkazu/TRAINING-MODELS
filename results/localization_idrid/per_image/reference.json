@@ -1,0 +1,10 @@
+{
+  "image_size": [
+    708,
+    1024
+  ],
+  "masks_id": "01ef3fc8c007",
+  "n_images": 81,
+  "tol_px": 15,
+  "git_commit": "243feff056c67c73c6accd783c1897505b2390c1"
+}

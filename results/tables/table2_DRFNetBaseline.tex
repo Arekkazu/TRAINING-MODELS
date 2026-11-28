@@ -1,0 +1,38 @@
+\begin{table}[htbp]
+\centering
+\small
+\caption{Per-grade test performance of DRFNetBaseline}
+\label{tab:table_main_DRFNetBaseline}
+\begin{tabular}{lcccccc}
+\toprule
+Grade & n & Sensitivity & Specificity & Precision & F1 & AUC (OvR) \\
+\midrule
+0 (No DR) & 106 & 0.465 [0.374, 0.559] & 0.893 [0.866, 0.919] & 0.520 [0.442, 0.605] & 0.491 [0.409, 0.571] & 0.872 [0.844, 0.897] \\
+1 (Mild NPDR) & 106 & 0.513 [0.373, 0.641] & 0.806 [0.765, 0.843] & 0.395 [0.332, 0.460] & 0.444 [0.352, 0.523] & 0.793 [0.757, 0.827] \\
+2 (Moderate NPDR) & 108 & 0.355 [0.269, 0.453] & 0.881 [0.839, 0.925] & 0.441 [0.350, 0.544] & 0.389 [0.315, 0.467] & 0.742 [0.690, 0.789] \\
+3 (Severe NPDR) & 105 & 0.705 [0.607, 0.797] & 0.889 [0.856, 0.920] & 0.611 [0.536, 0.689] & 0.654 [0.581, 0.719] & 0.872 [0.824, 0.915] \\
+4 (PDR) & 106 & 0.623 [0.520, 0.722] & 0.945 [0.921, 0.965] & 0.740 [0.650, 0.828] & 0.676 [0.591, 0.751] & 0.906 [0.874, 0.935] \\
+Macro & 531 & 0.532 [0.485, 0.577] & 0.883 [0.871, 0.894] & 0.541 [0.490, 0.590] & 0.531 [0.483, 0.575] & 0.837 [0.816, 0.856] \\
+\bottomrule
+\end{tabular}
+\par\smallskip\footnotesize n = 531 images from 432 patients; seeds 42 43 44. Accuracy 0.531 [0.484, 0.576]; QWK 0.768 [0.728, 0.807]; referable DR (grade $\geq$ 2) sensitivity 0.843 [0.803, 0.881], specificity 0.857 [0.792, 0.916]. Seed-aggregated: mean over each configuration's seeds; 95\% CI from a two-level bootstrap (patients within grade strata x seeds, B = 2000). Single-seed (seed 42) estimates with Wilson CIs: metrics\_long.csv.
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Confusion matrix (counts) of DRFNetBaseline, seed 42}
+\label{tab:confusion_DRFNetBaseline}
+\begin{tabular}{lccccc}
+\toprule
+True grade & Pred 0 & Pred 1 & Pred 2 & Pred 3 & Pred 4 \\
+\midrule
+0 (No DR) & 53 & 45 & 8 & 0 & 0 \\
+1 (Mild NPDR) & 25 & 58 & 23 & 0 & 0 \\
+2 (Moderate NPDR) & 12 & 27 & 44 & 15 & 10 \\
+3 (Severe NPDR) & 3 & 2 & 20 & 72 & 8 \\
+4 (PDR) & 1 & 4 & 11 & 26 & 64 \\
+\bottomrule
+\end{tabular}
+\par\smallskip\footnotesize Rows: reference grade; columns: predicted grade.
+\end{table}

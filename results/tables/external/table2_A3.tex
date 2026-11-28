@@ -1,0 +1,38 @@
+\begin{table}[htbp]
+\centering
+\small
+\caption{Per-grade test performance of A3}
+\label{tab:table_main_A3}
+\begin{tabular}{lcccccc}
+\toprule
+Grade & n & Sensitivity & Specificity & Precision & F1 & AUC (OvR) \\
+\midrule
+0 (No DR) & 1796 & 0.759 [0.561, 0.876] & 0.990 [0.984, 0.996] & 0.989 [0.983, 0.994] & 0.850 [0.718, 0.927] & 0.993 [0.989, 0.996] \\
+1 (Mild NPDR) & 338 & 0.033 [0.009, 0.061] & 0.899 [0.768, 0.978] & 0.049 [0.019, 0.095] & 0.031 [0.013, 0.050] & 0.328 [0.286, 0.367] \\
+2 (Moderate NPDR) & 922 & 0.086 [0.041, 0.126] & 0.905 [0.875, 0.941] & 0.234 [0.178, 0.280] & 0.123 [0.068, 0.172] & 0.553 [0.511, 0.602] \\
+3 (Severe NPDR) & 177 & 0.744 [0.616, 0.857] & 0.686 [0.653, 0.711] & 0.112 [0.098, 0.124] & 0.194 [0.170, 0.215] & 0.770 [0.732, 0.801] \\
+4 (PDR) & 271 & 0.547 [0.399, 0.705] & 0.955 [0.920, 0.982] & 0.552 [0.425, 0.673] & 0.523 [0.472, 0.572] & 0.922 [0.906, 0.936] \\
+Macro & 3504 & 0.434 [0.397, 0.466] & 0.887 [0.866, 0.900] & 0.387 [0.349, 0.422] & 0.344 [0.305, 0.377] & 0.713 [0.698, 0.726] \\
+\bottomrule
+\end{tabular}
+\par\smallskip\footnotesize n = 3504 images from 3504 patients; seeds 42 43 44. Accuracy 0.495 [0.390, 0.557]; QWK 0.781 [0.749, 0.806]; referable DR (grade $\geq$ 2) sensitivity 0.991 [0.985, 0.996], specificity 0.795 [0.773, 0.821]. Seed-aggregated: mean over each configuration's seeds; 95\% CI from a two-level bootstrap (patients within grade strata x seeds, B = 2000). Single-seed (seed 42) estimates with Wilson CIs: metrics\_long.csv.
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Confusion matrix (counts) of A3, seed 42}
+\label{tab:confusion_A3}
+\begin{tabular}{lccccc}
+\toprule
+True grade & Pred 0 & Pred 1 & Pred 2 & Pred 3 & Pred 4 \\
+\midrule
+0 (No DR) & 1571 & 62 & 149 & 6 & 8 \\
+1 (Mild NPDR) & 15 & 4 & 117 & 194 & 8 \\
+2 (Moderate NPDR) & 7 & 0 & 95 & 808 & 12 \\
+3 (Severe NPDR) & 0 & 0 & 3 & 151 & 23 \\
+4 (PDR) & 2 & 0 & 4 & 159 & 106 \\
+\bottomrule
+\end{tabular}
+\par\smallskip\footnotesize Rows: reference grade; columns: predicted grade.
+\end{table}

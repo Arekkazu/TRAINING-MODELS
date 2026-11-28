@@ -1,0 +1,21 @@
+\begin{table}[htbp]
+\centering
+\small
+\caption{Predictive values under balanced-test and screening prevalences}
+\label{tab:table_prevalence}
+\begin{tabular}{lccccccc}
+\toprule
+label & scenario & task & prevalence & sensitivity & specificity & ppv & npv \\
+\midrule
+fused\_A4 & balanced\_test & mild\_vs\_rest & 0.200 & 0.350 [0.260, 0.441] & 0.887 [0.857, 0.915] & 0.435 [0.346, 0.525] & 0.845 [0.826, 0.864] \\
+fused\_A4 & balanced\_test & referable & 0.600 & 0.795 [0.752, 0.836] & 0.918 [0.880, 0.952] & 0.936 [0.909, 0.962] & 0.749 [0.712, 0.789] \\
+fused\_A4 & eyepacs\_screening & mild\_vs\_rest & 0.070 & 0.350 [0.260, 0.441] & 0.833 [0.772, 0.889] & 0.135 [0.093, 0.198] & 0.945 [0.937, 0.952] \\
+fused\_A4 & eyepacs\_screening & referable & 0.196 & 0.669 [0.596, 0.738] & 0.947 [0.906, 0.979] & 0.754 [0.634, 0.888] & 0.922 [0.906, 0.937] \\
+fused\_EfficientNetB3Plain & balanced\_test & mild\_vs\_rest & 0.200 & 0.301 [0.216, 0.391] & 0.913 [0.886, 0.939] & 0.463 [0.358, 0.571] & 0.839 [0.822, 0.857] \\
+fused\_EfficientNetB3Plain & balanced\_test & referable & 0.600 & 0.852 [0.814, 0.889] & 0.832 [0.780, 0.880] & 0.884 [0.853, 0.914] & 0.789 [0.748, 0.833] \\
+fused\_EfficientNetB3Plain & eyepacs\_screening & mild\_vs\_rest & 0.070 & 0.301 [0.216, 0.391] & 0.831 [0.769, 0.887] & 0.118 [0.077, 0.179] & 0.941 [0.932, 0.949] \\
+fused\_EfficientNetB3Plain & eyepacs\_screening & referable & 0.196 & 0.757 [0.691, 0.822] & 0.869 [0.809, 0.922] & 0.585 [0.489, 0.706] & 0.936 [0.920, 0.953] \\
+\bottomrule
+\end{tabular}
+\par\smallskip\footnotesize Class-conditional reweighting of the test confusion matrix to the target grade distribution (EyePACS 2015: 25,810/2,443/5,292/873/708 of 35,126 images). Positive call: predicted grade 1 (mild vs rest) or predicted grade $\geq$ 2 (referable). CIs: patient-stratified bootstrap with the target prevalence fixed.
+\end{table}

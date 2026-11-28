@@ -1,0 +1,98 @@
+[
+ {
+  "model": "CSANetMedical",
+  "config_group": "csanet_medical",
+  "image_size": "708x1024",
+  "use_attention": true,
+  "use_prior_injection": true,
+  "params": 11520691,
+  "params_M": 11.521,
+  "trainable_params": 11520691,
+  "gflops": 28.583,
+  "gmacs": 14.292
+ },
+ {
+  "model": "EfficientNetB3Plain",
+  "config_group": "efficientnet_b3_plain",
+  "image_size": "708x1024",
+  "use_attention": false,
+  "use_prior_injection": false,
+  "params": 11485741,
+  "params_M": 11.486,
+  "trainable_params": 11485741,
+  "gflops": 28.29,
+  "gmacs": 14.145
+ },
+ {
+  "model": "AGCNNMedical",
+  "config_group": "agcnn_medical",
+  "image_size": "708x1024",
+  "use_attention": true,
+  "use_prior_injection": true,
+  "params": 29871691,
+  "params_M": 29.872,
+  "trainable_params": 29871691,
+  "gflops": 160.041,
+  "gmacs": 80.02
+ },
+ {
+  "model": "MARRNetMedical",
+  "config_group": "marrnet_medical",
+  "image_size": "708x1024",
+  "use_attention": true,
+  "use_prior_injection": true,
+  "params": 8452762,
+  "params_M": 8.453,
+  "trainable_params": 8452762,
+  "gflops": 19.585,
+  "gmacs": 9.792
+ },
+ {
+  "model": "CAMCLMedical",
+  "config_group": "camcl_medical",
+  "image_size": "708x1024",
+  "use_attention": true,
+  "use_prior_injection": true,
+  "params": 8728455,
+  "params_M": 8.728,
+  "trainable_params": 8728455,
+  "gflops": 83.186,
+  "gmacs": 41.593
+ },
+ {
+  "model": "DRFNetBaseline",
+  "config_group": "drfnet_baseline",
+  "image_size": "708x1024",
+  "use_attention": false,
+  "use_prior_injection": false,
+  "params": 21417285,
+  "params_M": 21.417,
+  "trainable_params": 21417285,
+  "gflops": 107.392,
+  "gmacs": 53.696
+ },
+ {
+  "model": "CSANetSmall",
+  "config_group": "csanet_small",
+  "image_size": "708x1024",
+  "use_attention": true,
+  "use_prior_injection": true,
+  "params": 4690244,
+  "params_M": 4.69,
+  "trainable_params": 4690244,
+  "gflops": 11.508,
+  "gmacs": 5.754
+ },
+ {
+  "model": "CSANetLarge",
+  "config_group": "csanet_large",
+  "image_size": "708x1024",
+  "use_attention": true,
+  "use_prior_injection": true,
+  "params": 29451533,
+  "params_M": 29.452,
+  "trainable_params": 29451533,
+  "gflops": 69.838,
+  "gmacs": 34.919
+ }
+]
