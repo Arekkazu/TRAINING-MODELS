@@ -317,6 +317,65 @@ def fig_pipeline(idrid_root: Path, out: Path, image_id: str):
     save(fig, out, "fig_pipeline")
 
 
+def fig_graphical_abstract(tables, loc, maps: Path, idrid_root: Path, out: Path, image_id: str):
+    """Graphical abstract: one IDRiD image with the expert lesion contours and the DR Grad-CAM of the proposed model
+    and of the backbone with the lowest lesion AUROC, next to the QWK vs lesion AUROC scatter. Values from the tables."""
+    import cv2
+
+    from src.data.io import crop_and_resize, fov_bbox
+    a, l = agg(tables), loc_summary(loc)
+    worst = min(CONFIGS, key=lambda c: l.loc[c, "auroc_lesions"])
+    man = pd.read_csv(ROOT / "data/local/idrid/manifest.csv").set_index("image_id")
+    raw = cv2.imdecode(np.fromfile(str(idrid_root / man.loc[image_id, "rel_path"]), np.uint8), cv2.IMREAD_COLOR)
+    img = crop_and_resize(cv2.cvtColor(raw, cv2.COLOR_BGR2RGB), (708, 1024), bbox=fov_bbox(raw))
+    les = np.load(ROOT / "data/local/idrid/masks" / f"{image_id}.npz")["lesions"].astype(np.uint8)
+    base = img.copy()
+    cs, _ = cv2.findContours(les, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+    cv2.drawContours(base, cs, -1, (255, 255, 0), 3)
+
+    fig = plt.figure(figsize=(8.0, 3.5))
+    gs = fig.add_gridspec(2, 4, width_ratios=[1, 1, 1, 1.55], height_ratios=[0.22, 1], wspace=0.06, hspace=0.12)
+    t = fig.add_subplot(gs[0, :]); t.axis("off")
+    t.text(0.0, 0.85, "Accuracy is not localisation", fontsize=13, fontweight="bold", color=INK, va="top")
+    t.text(0.0, 0.05, "12 configurations, 3-5 training seeds each; Grad-CAM of the predicted DR grade compared with "
+           "expert lesion masks (IDRiD, 81 images)", fontsize=7.5, color=INK2, va="bottom")
+    panels = [(base, "Expert lesion masks\n(IDRiD, yellow)"),
+              ("A4", f"{NAMES['A4'].replace(' (proposed)', '')}\nlesion AUROC {l.loc['A4', 'auroc_lesions']:.3f}"),
+              (worst, f"{NAMES[worst]}\nlesion AUROC {l.loc[worst, 'auroc_lesions']:.3f}")]
+    for k, (src, title) in enumerate(panels):
+        ax = fig.add_subplot(gs[1, k])
+        if isinstance(src, str):
+            cam = np.load(maps / "maps" / f"{src}_s42" / f"{image_id}_gradcam_dr.npy").astype(np.float32)
+            heat = plt.get_cmap("magma")(np.clip(cam, 0, 1))[..., :3]
+            ax.imshow((0.55 * heat + 0.45 * img / 255.0).clip(0, 1))
+            ax.contour(les, levels=[0.5], colors="#ffff00", linewidths=0.4)
+        else:
+            ax.imshow(src)
+        ax.set_title(title, fontsize=7.5, color=INK)
+        ax.set_xticks([]); ax.set_yticks([]); ax.grid(False)
+        for s in ax.spines.values():
+            s.set_visible(False)
+    ax = fig.add_subplot(gs[1, 3])
+    for c in CONFIGS:
+        g, col, m = GROUP[c]
+        x, y = a.loc[(c, "qwk"), "estimate"], l.loc[c, "auroc_lesions"]
+        ax.plot(x, y, m, color=col, ms=6, mec="white", mew=0.8, zorder=3)
+        if c == "A4":
+            ax.plot(x, y, "o", ms=11, mfc="none", mec=INK, mew=1.0, zorder=4)
+    ax.set_xlabel("Grading agreement (QWK, internal test)", fontsize=7.5)
+    ax.set_ylabel("Lesion localisation (AUROC)", fontsize=7.5)
+    ax.tick_params(labelsize=7)
+    ax.set_title("Similar grading, different localisation", fontsize=7.5, color=INK)
+    from matplotlib.lines import Line2D
+    seen = {}
+    for c in CONFIGS:
+        g, col, m = GROUP[c]
+        seen.setdefault(g, Line2D([], [], ls="", marker=m, color=col, mec="white", ms=6, label=g))
+    ax.legend(handles=list(seen.values()), fontsize=6, loc="lower left", handletextpad=0.2)
+    ax.yaxis.set_label_position("right"); ax.yaxis.tick_right()
+    save(fig, out, "graphical_abstract")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--tables", required=True)
@@ -336,6 +395,7 @@ def main():
         print("gallery images (25th/50th/75th percentile of A4_s42 lesion AUROC):", ids)
         fig_gallery(Path(a.maps), Path(a.idrid_root), out, ids)
         fig_pipeline(Path(a.idrid_root), out, ids[1])  # example: the median-AUROC gallery image
+        fig_graphical_abstract(tables, loc, Path(a.maps), Path(a.idrid_root), out, ids[1])
     print(f"-> {out}")
 
 
