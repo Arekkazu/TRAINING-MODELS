@@ -367,6 +367,12 @@ def _check_design(df, idrid_dir, allow_incomplete):
     return not problems
 
 
+def select_seeds(df):
+    """The pre-specified analysis uses seeds 42-44 only; later seeds (D5) enter only the analysis with seed
+    variance (scripts/localization_seed_bootstrap.py). Reference maps have seed -1."""
+    return df[df["seed"].isin([*SEEDS, -1])].reset_index(drop=True)
+
+
 def analyze(out, idrid_dir, n_boot=2000, allow_incomplete=False):
     from src.anatomical_maps import PriorParams, disc_center
     from src.evaluation.statistical_tests import holm_adjust, wilson_ci
@@ -376,6 +382,7 @@ def analyze(out, idrid_dir, n_boot=2000, allow_incomplete=False):
     if not files:
         raise SystemExit(f"no per-image results in {out / 'per_image'}")
     df = pd.concat([pd.read_csv(f).assign(_file=str(f)) for f in files], ignore_index=True)
+    df = select_seeds(df)
     complete = _check_design(df, idrid_dir, allow_incomplete)
     tables = out / "tables"
     tables.mkdir(parents=True, exist_ok=True)
