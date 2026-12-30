@@ -71,3 +71,23 @@ both models x seeds resampled per configuration, B = 2000, seed 2026, Holm withi
 The pre-specified Wilcoxon analysis remains the primary analysis and is reported unchanged; the two-level
 bootstrap is reported as a post-hoc sensitivity analysis. Where the two disagree, the manuscript says so.
 Decided after the pre-specified results had been seen.
+
+## D5. Seeds 45 and 46 added to ten configurations (decided 2026-12-29, before the runs)
+
+A4 and MARRNetMedical had five seeds and the other ten main configurations three. Seeds 45 and 46 are added to those
+ten (20 runs) and the 24 missing IDRiD evaluations are computed. Decided **after** the 3-seed results had been seen,
+because three seeds are too few to estimate between-seed variance. All runs are used and no further seeds will be
+added. The pre-specified IDRiD analysis (seeds 42-44) is kept unchanged. Rules: `results/localization_ddr/PROTOCOL.md`, block A.
+
+## D6. More bootstrap replicates and a small-sample check (decided 2026-12-29, before the analysis)
+
+With B = 2000 the smallest Holm-adjusted p for m = 44 is 0.044, so some conclusions sat on that floor; B becomes
+20,000. The two-level bootstrap underestimates between-seed variance when there are few seeds, so a t-test with
+variance components is added, and "robust to the training seed" now requires both. Decided after seeing that A4 vs
+DRFNetBaseline on IDRiD gave p = 0.001 with the bootstrap and 0.089 with this t-test (3 seeds). Rules: same file, block C.
+
+## D7. Equivalence margins (decided 2026-12-29, before the equivalence tests)
+
+"Similar" performance had been inferred from non-significance. Equivalence is now tested with margins of 0.05 (QWK)
+and 0.02 (lesion AUROC), set **after** the observed differences were known; the smallest margin that would give
+equivalence is reported for each contrast. Rules: same file, block C.

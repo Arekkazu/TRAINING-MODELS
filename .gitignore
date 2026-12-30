@@ -29,6 +29,11 @@
 !/results/localization_idrid/PROTOCOL.md
 !/results/localization_idrid/tables/
 !/results/localization_idrid/per_image/
+!/results/localization_ddr/
+/results/localization_ddr/*
+!/results/localization_ddr/PROTOCOL.md
+!/results/localization_ddr/tables/
+!/results/localization_ddr/per_image/
 # Error galleries contain retinal images from Kaggle datasets (EyePACS, APTOS):
 # not redistributed in this repository; regenerate with
 # scripts/validate_disc_heuristic.py --gallery (kept locally / supplementary).
