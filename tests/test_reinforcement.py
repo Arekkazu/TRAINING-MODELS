@@ -130,3 +130,10 @@ def test_qwk_matches_sklearn_and_saved_metrics():
     for r in saved.itertuples():
         d = pd.read_csv(ROOT / f"results/runs/A4_s{r.seed}/predictions_test.csv")
         assert qwk_replicates(d["grade"], d["pred"], [np.arange(len(d))])[0] == pytest.approx(r.estimate, abs=1e-9)
+
+
+def test_image_subset_for_sensitivity():
+    from localization_seed_bootstrap import analyse
+    ids = pd.read_csv(PER_IMAGE / "A4_s42.csv")["image_id"].unique()[:40]
+    r = analyse(PER_IMAGE, "idrid", (42, 43, 44), 200, 2026, set(ids))
+    assert (r["n_images"] == 40).all()

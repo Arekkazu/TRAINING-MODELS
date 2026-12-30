@@ -32,6 +32,7 @@
 !/results/localization_ddr/
 /results/localization_ddr/*
 !/results/localization_ddr/PROTOCOL.md
+!/results/localization_ddr/*.csv
 !/results/localization_ddr/tables/
 !/results/localization_ddr/per_image/
 # Error galleries contain retinal images from Kaggle datasets (EyePACS, APTOS):

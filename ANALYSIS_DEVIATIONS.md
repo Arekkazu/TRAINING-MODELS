@@ -91,3 +91,24 @@ DRFNetBaseline on IDRiD gave p = 0.001 with the bootstrap and 0.089 with this t-
 "Similar" performance had been inferred from non-significance. Equivalence is now tested with margins of 0.05 (QWK)
 and 0.02 (lesion AUROC), set **after** the observed differences were known; the smallest margin that would give
 equivalence is reported for each contrast. Rules: same file, block C.
+
+## D8. DDR: corrected field-of-view crop and one image per eye (decided 2026-12-29, before any model saw DDR)
+
+Found while checking the images, after the protocol had been committed and before loading any model.
+
+**Crop.** The training pipeline crops to the pixels brighter than a fixed threshold. In part of DDR (207 of 757 images)
+the background is not black or carries bright specks, so background stays inside the crop, the retina is squeezed and
+the anatomical prior no longer matches the disc and macula. Those images get a corrected box
+(`scripts/localization_ddr.py`, `ddr_bbox`; manifest column `crop_corrected`); the others are processed exactly as in
+training. Sensitivity analysis: the primary contrasts on the images that needed no correction. The same criterion
+would flag 24 of the 81 IDRiD images, with a smaller mismatch; they are left as they were because that analysis was
+pre-specified and its results are known. This is reported as a limitation.
+
+**Same eye.** Comparing all pairs, 8 pairs of DDR images show the same eye in two different photographs (confirmed
+visually). The first file name of each pair is kept (`results/localization_ddr/excluded_images.csv`), leaving 749
+images. DDR does not identify patients, so two eyes of one patient cannot be detected.
+
+**Duplicate confirmation.** The perceptual hash gave too many candidates for one-by-one visual review. Candidates were
+screened by matching vessel keypoints (altered copies: 97 or more matched points; different photographs in the
+validation: at most 3) and every pair with 8 or more was reviewed visually. No DDR image matched EyePACS, APTOS or
+IDRiD (17,565 candidate pairs, at most 6 matched points).

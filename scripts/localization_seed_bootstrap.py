@@ -39,12 +39,14 @@ AUROC_MARGIN = 0.02
 TEST = "two-level bootstrap (images x seeds), post hoc (D4)"
 
 
-def load(per_image: Path, config: str, seeds, endpoints) -> np.ndarray:
+def load(per_image: Path, config: str, seeds, endpoints, keep=None):
     """[n_seeds, n_images, n_endpoints] for the DR Grad-CAM, images sorted by id."""
     out, ids = [], None
     for s in seeds:
         d = pd.read_csv(per_image / f"{config}_s{s}.csv", dtype={"image_id": str})
         d = d[d["map"] == "gradcam_dr"].sort_values("image_id")
+        if keep is not None:
+            d = d[d["image_id"].isin(keep)]
         if ids is None:
             ids = list(d["image_id"])
         elif list(d["image_id"]) != ids:
@@ -64,13 +66,13 @@ def replicates(x: np.ndarray, img_draws: np.ndarray, seed_draws: np.ndarray, chu
     return out
 
 
-def analyse(per_image: Path, dataset: str, seeds, n_boot: int, seed: int) -> pd.DataFrame:
+def analyse(per_image: Path, dataset: str, seeds, n_boot: int, seed: int, keep=None) -> pd.DataFrame:
     secondary, pre = SECONDARY[dataset], PREFIX[dataset]
     eps = [PRIMARY, *secondary]
     configs = ["A4", *ABLATION_COMPARATORS, *BASELINE_COMPARATORS]
     data, ids = {}, None
     for c in configs:
-        data[c], i = load(per_image, c, seeds, eps)
+        data[c], i = load(per_image, c, seeds, eps, keep)
         if ids is not None and i != ids:
             raise SystemExit(f"{c}: different image set")
         ids = i
@@ -122,13 +124,22 @@ def main():
     ap.add_argument("--seeds", nargs="+", type=int, default=list(SEEDS))
     ap.add_argument("--n-boot", type=int, default=2000)
     ap.add_argument("--seed", type=int, default=2026)
+    ap.add_argument("--uncorrected-only", action="store_true",
+                    help="DDR sensitivity analysis (D8): only images whose crop needed no correction")
+    ap.add_argument("--images", default=str(ROOT / "results/localization_ddr/images.csv"))
     a = ap.parse_args()
     base = ROOT / f"results/localization_{a.dataset}"
     per_image = Path(a.per_image) if a.per_image else base / "per_image"
     out = Path(a.out) if a.out else base / "tables/localization_seed_bootstrap.csv"
     if a.out is None and a.dataset == "idrid" and (tuple(a.seeds) != SEEDS or a.n_boot != 2000):
         raise SystemExit("the default file is the published D4 table (3 seeds, B = 2000); pass --out")
-    df = analyse(per_image, a.dataset, a.seeds, a.n_boot, a.seed)
+    keep = None
+    if a.uncorrected_only:
+        if a.dataset != "ddr" or a.out is None:
+            raise SystemExit("--uncorrected-only needs --dataset ddr and an explicit --out")
+        im = pd.read_csv(a.images, dtype={"image_id": str})
+        keep = set(im.loc[~im["crop_corrected"].astype(bool), "image_id"])
+    df = analyse(per_image, a.dataset, a.seeds, a.n_boot, a.seed, keep)
     out.parent.mkdir(parents=True, exist_ok=True)
     df.to_csv(out, index=False)
     pd.set_option("display.width", 220)
