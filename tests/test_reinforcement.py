@@ -116,3 +116,17 @@ def test_ddr_bbox_corrects_only_grey_background():
     assert corrected and max(abs(a - b) for a, b in zip(box, fov_bbox(img))) <= 6
     full = np.full((600, 900, 3), 120, np.uint8)         # retina up to the corners
     assert ddr_bbox(full) == ((0, 0, 900, 600), False)
+
+
+def test_qwk_matches_sklearn_and_saved_metrics():
+    from sklearn.metrics import cohen_kappa_score
+    from equivalence_qwk import qwk_replicates
+    rng = np.random.default_rng(0)
+    y, p = rng.integers(5, size=300), rng.integers(5, size=300)
+    ix = rng.integers(300, size=(3, 300))
+    np.testing.assert_allclose(qwk_replicates(y, p, ix),
+                               [cohen_kappa_score(y[i], p[i], weights="quadratic") for i in ix])
+    saved = pd.read_csv(ROOT / "results/tables/metrics_by_seed.csv").query("metric == 'qwk' and label == 'A4'")
+    for r in saved.itertuples():
+        d = pd.read_csv(ROOT / f"results/runs/A4_s{r.seed}/predictions_test.csv")
+        assert qwk_replicates(d["grade"], d["pred"], [np.arange(len(d))])[0] == pytest.approx(r.estimate, abs=1e-9)
