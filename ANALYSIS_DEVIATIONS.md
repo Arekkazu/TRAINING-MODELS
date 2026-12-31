@@ -104,6 +104,10 @@ training. Sensitivity analysis: the primary contrasts on the images that needed 
 would flag 24 of the 81 IDRiD images, with a smaller mismatch; they are left as they were because that analysis was
 pre-specified and its results are known. This is reported as a limitation.
 
+In those images the disc-side heuristic also runs on the corrected crop instead of the raw image. This was in the
+code before any model saw DDR but was missing from this entry; it was added on 2026-12-31 after the internal audit.
+Against the manual annotation the heuristic was right in 24 of 28 images with a corrected crop and 70 of 72 without.
+
 **Same eye.** Comparing all pairs, 8 pairs of DDR images show the same eye in two different photographs (confirmed
 visually). The first file name of each pair is kept (`results/localization_ddr/excluded_images.csv`), leaving 749
 images. DDR does not identify patients, so two eyes of one patient cannot be detected.
@@ -112,3 +116,13 @@ images. DDR does not identify patients, so two eyes of one patient cannot be det
 screened by matching vessel keypoints (altered copies: 97 or more matched points; different photographs in the
 validation: at most 3) and every pair with 8 or more was reviewed visually. No DDR image matched EyePACS, APTOS or
 IDRiD (17,565 candidate pairs, at most 6 matched points).
+
+## Note on the five-seed classification results (2026-12-31, after the results)
+
+The t-test of D6 was specified for the primary localisation contrasts only. Four secondary APTOS contrasts are
+significant after Holm correction with the two-level bootstrap (B3 + APA below AGCNNMedical and DRFNetBaseline in
+referable AUC and grade-1 AUC). A t-test of the same type, computed after seeing them, gives unadjusted p between 0.001
+and 0.005, none of which survives a Bonferroni correction for the 88 secondary tests. They are not described as robust to the training seed.
+
+In the localisation tables, `decision` takes precedence over `significant_holm`: a result whose Monte Carlo interval
+contains its Holm threshold is "unresolved" even if its adjusted p is below 0.05.

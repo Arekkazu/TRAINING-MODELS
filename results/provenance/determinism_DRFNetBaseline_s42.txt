@@ -1,0 +1,6 @@
+Control run of the reinforcement (2026-12-29, before training seeds 45-46): DRFNetBaseline_s42 was retrained in a
+separate folder on the same workstation and its test predictions compared with the published file.
+sha256 of the complete predictions_test.csv:
+published  3c6feb8256d283c0c2efb761f0b19d3f6db7fe863d981b81505fb7620256d87b
+retrained  3c6feb8256d283c0c2efb761f0b19d3f6db7fe863d981b81505fb7620256d87b
+IDENTICAL

@@ -9,5 +9,5 @@
   "checkpoint_size": 119829962,
   "checkpoint_mtime": 1798616106,
   "git_commit": "4ab6642afd2270dc4cb377e5e90a1dda08bde6d6",
-  "exp_dir": "/home/usco/RETINOPATIA/TRAINING-MODELS-g2a/results/AGCNNMedical_s45"
+  "exp_dir": "results/AGCNNMedical_s45"
 }

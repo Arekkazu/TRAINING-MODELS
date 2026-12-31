@@ -36,7 +36,8 @@ SECONDARY = {"idrid": ["energy_lesions", "pointing_lesions", "iou10_lesions", "e
              "ddr": ["energy_lesions", "pointing_lesions", "iou10_lesions"]}
 PREFIX = {"idrid": "loc", "ddr": "ddr"}
 AUROC_MARGIN = 0.02
-TEST = "two-level bootstrap (images x seeds), post hoc (D4)"
+TEST = {"idrid": "two-level bootstrap (images x seeds), post hoc (D4)",
+        "ddr": "two-level bootstrap (images x seeds), specified before the evaluation"}
 
 
 def load(per_image: Path, config: str, seeds, endpoints, keep=None):
@@ -96,7 +97,7 @@ def analyse(per_image: Path, dataset: str, seeds, n_boot: int, seed: int, keep=N
                        "estimate_a": point["A4"][j], "estimate_b": point[c][j],
                        "mean_diff": point["A4"][j] - point[c][j],
                        "ci_low": np.quantile(d, 0.025), "ci_high": np.quantile(d, 0.975),
-                       "p_value": bootstrap_p(d), "test": TEST, "n_boot": len(d),
+                       "p_value": bootstrap_p(d), "test": TEST[dataset], "n_boot": len(d),
                        "n_images": n_img, "seeds": " ".join(map(str, seeds))}
                 if e == PRIMARY:
                     t = image_t(data["A4"][:, :, j], data[c][:, :, j])
