@@ -1,0 +1,29 @@
+\begin{table}[htbp]
+\centering
+\small
+\caption{Overall test performance (mean ± SD across seeds)}
+\label{tab:table_overall}
+\begin{tabular}{lccccccc}
+\toprule
+Model & Seeds & Accuracy (mean $\pm$ SD) & Macro sensitivity (mean $\pm$ SD) & Macro specificity (mean $\pm$ SD) & Macro F1 (mean $\pm$ SD) & Macro AUC (OvR) (mean $\pm$ SD) & QWK (mean $\pm$ SD) \\
+\midrule
+A0 & 5 & 0.502 $\pm$ 0.011 & 0.502 $\pm$ 0.010 & 0.875 $\pm$ 0.003 & 0.492 $\pm$ 0.023 & 0.829 $\pm$ 0.006 & 0.728 $\pm$ 0.018 \\
+A1 & 5 & 0.515 $\pm$ 0.022 & 0.515 $\pm$ 0.022 & 0.879 $\pm$ 0.005 & 0.496 $\pm$ 0.033 & 0.829 $\pm$ 0.013 & 0.722 $\pm$ 0.031 \\
+A2 & 5 & 0.501 $\pm$ 0.027 & 0.502 $\pm$ 0.027 & 0.875 $\pm$ 0.007 & 0.485 $\pm$ 0.044 & 0.827 $\pm$ 0.006 & 0.712 $\pm$ 0.018 \\
+A3 & 5 & 0.511 $\pm$ 0.028 & 0.512 $\pm$ 0.028 & 0.878 $\pm$ 0.007 & 0.492 $\pm$ 0.043 & 0.830 $\pm$ 0.012 & 0.723 $\pm$ 0.032 \\
+A4 & 5 & 0.516 $\pm$ 0.021 & 0.517 $\pm$ 0.021 & 0.879 $\pm$ 0.005 & 0.505 $\pm$ 0.045 & 0.830 $\pm$ 0.009 & 0.721 $\pm$ 0.027 \\
+A4\_lam0 & 3 & 0.494 $\pm$ 0.035 & 0.495 $\pm$ 0.035 & 0.874 $\pm$ 0.009 & 0.471 $\pm$ 0.056 & 0.823 $\pm$ 0.003 & 0.701 $\pm$ 0.017 \\
+A4\_lam0.12 & 3 & 0.490 $\pm$ 0.015 & 0.491 $\pm$ 0.015 & 0.873 $\pm$ 0.004 & 0.466 $\pm$ 0.042 & 0.825 $\pm$ 0.006 & 0.703 $\pm$ 0.011 \\
+A4\_lam0.3 & 3 & 0.502 $\pm$ 0.030 & 0.503 $\pm$ 0.030 & 0.876 $\pm$ 0.007 & 0.492 $\pm$ 0.039 & 0.824 $\pm$ 0.004 & 0.723 $\pm$ 0.024 \\
+A4\_lam0.5 & 3 & 0.482 $\pm$ 0.015 & 0.483 $\pm$ 0.015 & 0.871 $\pm$ 0.004 & 0.465 $\pm$ 0.015 & 0.821 $\pm$ 0.004 & 0.703 $\pm$ 0.015 \\
+A5 & 5 & 0.506 $\pm$ 0.020 & 0.507 $\pm$ 0.020 & 0.877 $\pm$ 0.005 & 0.499 $\pm$ 0.033 & 0.829 $\pm$ 0.010 & 0.719 $\pm$ 0.026 \\
+A6 & 5 & 0.520 $\pm$ 0.031 & 0.521 $\pm$ 0.030 & 0.880 $\pm$ 0.008 & 0.505 $\pm$ 0.052 & 0.832 $\pm$ 0.010 & 0.728 $\pm$ 0.040 \\
+AGCNNMedical & 5 & 0.519 $\pm$ 0.022 & 0.520 $\pm$ 0.022 & 0.880 $\pm$ 0.005 & 0.509 $\pm$ 0.028 & 0.826 $\pm$ 0.008 & 0.723 $\pm$ 0.018 \\
+CAMCLMedical & 5 & 0.536 $\pm$ 0.015 & 0.538 $\pm$ 0.015 & 0.884 $\pm$ 0.004 & 0.527 $\pm$ 0.023 & 0.836 $\pm$ 0.005 & 0.753 $\pm$ 0.016 \\
+DRFNetBaseline & 5 & 0.528 $\pm$ 0.019 & 0.529 $\pm$ 0.019 & 0.882 $\pm$ 0.005 & 0.529 $\pm$ 0.020 & 0.833 $\pm$ 0.006 & 0.754 $\pm$ 0.026 \\
+EfficientNetB3Plain & 5 & 0.514 $\pm$ 0.026 & 0.515 $\pm$ 0.026 & 0.879 $\pm$ 0.007 & 0.487 $\pm$ 0.038 & 0.832 $\pm$ 0.003 & 0.741 $\pm$ 0.029 \\
+MARRNetMedical & 5 & 0.524 $\pm$ 0.014 & 0.525 $\pm$ 0.014 & 0.881 $\pm$ 0.003 & 0.519 $\pm$ 0.012 & 0.834 $\pm$ 0.007 & 0.753 $\pm$ 0.029 \\
+\bottomrule
+\end{tabular}
+\par\smallskip\footnotesize Estimates with 95\% CI are in the CSV (Seed-aggregated: mean over each configuration's seeds; 95\% CI from a two-level bootstrap (patients within grade strata x seeds, B = 20000). Single-seed (seed 42) estimates with Wilson CIs: metrics\_long.csv.) SD uses ddof = 1.
+\end{table}

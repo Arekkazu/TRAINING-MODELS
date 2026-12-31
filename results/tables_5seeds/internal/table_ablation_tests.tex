@@ -1,0 +1,53 @@
+\begin{table}[htbp]
+\centering
+\small
+\caption{Paired comparison of A4 with ablation variants}
+\label{tab:table_ablation_tests}
+\begin{tabular}{lccccccccc}
+\toprule
+Comparison & Endpoint & n & A & B & $\Delta$ (A$-$B) [95\% CI] & Test & Statistic & p & p (Holm) \\
+\midrule
+A4 vs A0 & accuracy & 531 & 0.516 & 0.502 & 0.014 [-0.017, 0.044] & Bootstrap & -- & 0.354 & 1.000 \\
+A4 vs A0 & sens\_1 & 531 & 0.428 & 0.287 & 0.142 [-0.072, 0.325] & Bootstrap & -- & 0.180 & 1.000 \\
+A4 vs A0 & auc\_macro & 531 & 0.830 & 0.829 & 0.001 [-0.010, 0.012] & Bootstrap & -- & 0.837 & 1.000 \\
+A4 vs A0 & qwk & 531 & 0.721 & 0.728 & -0.007 [-0.043, 0.029] & Bootstrap & -- & 0.708 & 1.000 \\
+A4 vs A1 & accuracy & 531 & 0.516 & 0.515 & 0.002 [-0.032, 0.036] & Bootstrap & -- & 0.942 & 1.000 \\
+A4 vs A1 & sens\_1 & 531 & 0.428 & 0.340 & 0.089 [-0.181, 0.322] & Bootstrap & -- & 0.492 & 1.000 \\
+A4 vs A1 & auc\_macro & 531 & 0.830 & 0.829 & 0.001 [-0.013, 0.016] & Bootstrap & -- & 0.865 & 1.000 \\
+A4 vs A1 & qwk & 531 & 0.721 & 0.722 & -0.000 [-0.041, 0.041] & Bootstrap & -- & 0.980 & 1.000 \\
+A4 vs A2 & accuracy & 531 & 0.516 & 0.501 & 0.015 [-0.019, 0.051] & Bootstrap & -- & 0.412 & 1.000 \\
+A4 vs A2 & sens\_1 & 531 & 0.428 & 0.504 & -0.075 [-0.377, 0.224] & Bootstrap & -- & 0.625 & 1.000 \\
+A4 vs A2 & auc\_macro & 531 & 0.830 & 0.827 & 0.003 [-0.008, 0.015] & Bootstrap & -- & 0.584 & 1.000 \\
+A4 vs A2 & qwk & 531 & 0.721 & 0.712 & 0.010 [-0.025, 0.045] & Bootstrap & -- & 0.587 & 1.000 \\
+A4 vs A3 & accuracy & 531 & 0.516 & 0.511 & 0.005 [-0.032, 0.043] & Bootstrap & -- & 0.774 & 1.000 \\
+A4 vs A3 & sens\_1 & 531 & 0.428 & 0.347 & 0.081 [-0.198, 0.336] & Bootstrap & -- & 0.542 & 1.000 \\
+A4 vs A3 & auc\_macro & 531 & 0.830 & 0.830 & 0.001 [-0.013, 0.016] & Bootstrap & -- & 0.920 & 1.000 \\
+A4 vs A3 & qwk & 531 & 0.721 & 0.723 & -0.001 [-0.043, 0.040] & Bootstrap & -- & 0.955 & 1.000 \\
+A4 vs A4\_lam0 & accuracy & 531 & 0.516 & 0.494 & 0.022 [-0.021, 0.068] & Bootstrap & -- & 0.331 & 1.000 \\
+A4 vs A4\_lam0 & sens\_1 & 531 & 0.428 & 0.469 & -0.040 [-0.407, 0.339] & Bootstrap & -- & 0.842 & 1.000 \\
+A4 vs A4\_lam0 & auc\_macro & 531 & 0.830 & 0.823 & 0.007 [-0.005, 0.019] & Bootstrap & -- & 0.234 & 1.000 \\
+A4 vs A4\_lam0 & qwk & 531 & 0.721 & 0.701 & 0.020 [-0.017, 0.060] & Bootstrap & -- & 0.295 & 1.000 \\
+A4 vs A4\_lam0.12 & accuracy & 531 & 0.516 & 0.490 & 0.026 [-0.009, 0.061] & Bootstrap & -- & 0.140 & 1.000 \\
+A4 vs A4\_lam0.12 & sens\_1 & 531 & 0.428 & 0.421 & 0.007 [-0.354, 0.373] & Bootstrap & -- & 0.980 & 1.000 \\
+A4 vs A4\_lam0.12 & auc\_macro & 531 & 0.830 & 0.825 & 0.006 [-0.007, 0.018] & Bootstrap & -- & 0.351 & 1.000 \\
+A4 vs A4\_lam0.12 & qwk & 531 & 0.721 & 0.703 & 0.018 [-0.017, 0.054] & Bootstrap & -- & 0.305 & 1.000 \\
+A4 vs A4\_lam0.3 & accuracy & 531 & 0.516 & 0.502 & 0.014 [-0.029, 0.057] & Bootstrap & -- & 0.526 & 1.000 \\
+A4 vs A4\_lam0.3 & sens\_1 & 531 & 0.428 & 0.484 & -0.056 [-0.381, 0.228] & Bootstrap & -- & 0.769 & 1.000 \\
+A4 vs A4\_lam0.3 & auc\_macro & 531 & 0.830 & 0.824 & 0.006 [-0.007, 0.019] & Bootstrap & -- & 0.337 & 1.000 \\
+A4 vs A4\_lam0.3 & qwk & 531 & 0.721 & 0.723 & -0.001 [-0.042, 0.041] & Bootstrap & -- & 0.932 & 1.000 \\
+A4 vs A4\_lam0.5 & accuracy & 531 & 0.516 & 0.482 & 0.034 [-0.001, 0.070] & Bootstrap & -- & 0.056 & 1.000 \\
+A4 vs A4\_lam0.5 & sens\_1 & 531 & 0.428 & 0.409 & 0.019 [-0.265, 0.305] & Bootstrap & -- & 0.901 & 1.000 \\
+A4 vs A4\_lam0.5 & auc\_macro & 531 & 0.830 & 0.821 & 0.009 [-0.003, 0.022] & Bootstrap & -- & 0.118 & 1.000 \\
+A4 vs A4\_lam0.5 & qwk & 531 & 0.721 & 0.703 & 0.019 [-0.017, 0.056] & Bootstrap & -- & 0.306 & 1.000 \\
+A4 vs A5 & accuracy & 531 & 0.516 & 0.506 & 0.010 [-0.023, 0.042] & Bootstrap & -- & 0.544 & 1.000 \\
+A4 vs A5 & sens\_1 & 531 & 0.428 & 0.383 & 0.045 [-0.189, 0.250] & Bootstrap & -- & 0.661 & 1.000 \\
+A4 vs A5 & auc\_macro & 531 & 0.830 & 0.829 & 0.001 [-0.012, 0.014] & Bootstrap & -- & 0.861 & 1.000 \\
+A4 vs A5 & qwk & 531 & 0.721 & 0.719 & 0.003 [-0.035, 0.040] & Bootstrap & -- & 0.870 & 1.000 \\
+A4 vs A6 & accuracy & 531 & 0.516 & 0.520 & -0.004 [-0.042, 0.033] & Bootstrap & -- & 0.825 & 1.000 \\
+A4 vs A6 & sens\_1 & 531 & 0.428 & 0.430 & -0.002 [-0.296, 0.276] & Bootstrap & -- & 0.997 & 1.000 \\
+A4 vs A6 & auc\_macro & 531 & 0.830 & 0.832 & -0.002 [-0.014, 0.011] & Bootstrap & -- & 0.760 & 1.000 \\
+A4 vs A6 & qwk & 531 & 0.721 & 0.728 & -0.006 [-0.049, 0.039] & Bootstrap & -- & 0.760 & 1.000 \\
+\bottomrule
+\end{tabular}
+\par\smallskip\footnotesize Seed-aggregated comparison: $\Delta$ = difference of seed-mean metrics; CI and p from a two-level bootstrap (patients within grade strata, identical for both models, x seeds resampled per model; B = 20000). Holm-Bonferroni within each family. The single-seed analysis (seed 42; McNemar/DeLong) is in comparisons\_all.csv as a sensitivity analysis.
+\end{table}

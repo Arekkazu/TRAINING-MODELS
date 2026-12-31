@@ -1,0 +1,6 @@
+True grade,Pred 0,Pred 1,Pred 2,Pred 3,Pred 4
+0 (No DR),88,8,4,0,6
+1 (Mild NPDR),69,24,6,0,7
+2 (Moderate NPDR),34,16,21,14,23
+3 (Severe NPDR),12,3,11,49,30
+4 (PDR),8,1,1,19,77

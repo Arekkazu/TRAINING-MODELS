@@ -1,0 +1,15 @@
+[fused_A4 seed=42] INFO 93 patients contribute >1 image (max 2); McNemar/Wilson assume independent images, patient bootstrap and cluster-robust DeLong account for clustering
+[fused_A4 seed=43] INFO 93 patients contribute >1 image (max 2); McNemar/Wilson assume independent images, patient bootstrap and cluster-robust DeLong account for clustering
+[fused_A4 seed=44] INFO 93 patients contribute >1 image (max 2); McNemar/Wilson assume independent images, patient bootstrap and cluster-robust DeLong account for clustering
+[fused_EfficientNetB3Plain seed=42] INFO 93 patients contribute >1 image (max 2); McNemar/Wilson assume independent images, patient bootstrap and cluster-robust DeLong account for clustering
+[fused_EfficientNetB3Plain seed=43] INFO 93 patients contribute >1 image (max 2); McNemar/Wilson assume independent images, patient bootstrap and cluster-robust DeLong account for clustering
+[fused_EfficientNetB3Plain seed=44] INFO 93 patients contribute >1 image (max 2); McNemar/Wilson assume independent images, patient bootstrap and cluster-robust DeLong account for clustering
+[fused_A4 seed=42] INFO test set not balanced (counts [106, 103, 106, 105, 106]): accuracy != macro-sensitivity in general
+[fused_A4 seed=43] INFO test set not balanced (counts [106, 103, 106, 105, 106]): accuracy != macro-sensitivity in general
+[fused_A4 seed=44] INFO test set not balanced (counts [106, 103, 106, 105, 106]): accuracy != macro-sensitivity in general
+[fused_EfficientNetB3Plain seed=42] INFO test set not balanced (counts [106, 103, 106, 105, 106]): accuracy != macro-sensitivity in general
+[fused_EfficientNetB3Plain seed=43] INFO test set not balanced (counts [106, 103, 106, 105, 106]): accuracy != macro-sensitivity in general
+[fused_EfficientNetB3Plain seed=44] INFO test set not balanced (counts [106, 103, 106, 105, 106]): accuracy != macro-sensitivity in general
+Quality: 164 test images lack quality measures
+
+0 FAIL, 13 other messages

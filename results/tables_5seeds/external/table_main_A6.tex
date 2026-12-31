@@ -1,0 +1,19 @@
+\begin{table}[htbp]
+\centering
+\small
+\caption{Per-grade test performance of A6}
+\label{tab:table_main_A6}
+\begin{tabular}{lcccccc}
+\toprule
+Grade & n & Sensitivity & Specificity & Precision & F1 & AUC (OvR) \\
+\midrule
+0 (No DR) & 1796 & 0.733 [0.629, 0.847] & 0.987 [0.977, 0.994] & 0.982 [0.969, 0.993] & 0.834 [0.764, 0.909] & 0.991 [0.986, 0.996] \\
+1 (Mild NPDR) & 338 & 0.051 [0.026, 0.084] & 0.869 [0.805, 0.936] & 0.066 [0.024, 0.140] & 0.046 [0.025, 0.071] & 0.331 [0.296, 0.361] \\
+2 (Moderate NPDR) & 922 & 0.105 [0.055, 0.170] & 0.918 [0.901, 0.932] & 0.290 [0.200, 0.375] & 0.151 [0.087, 0.229] & 0.597 [0.444, 0.721] \\
+3 (Severe NPDR) & 177 & 0.702 [0.586, 0.814] & 0.697 [0.650, 0.746] & 0.110 [0.100, 0.122] & 0.190 [0.172, 0.208] & 0.777 [0.744, 0.809] \\
+4 (PDR) & 271 & 0.567 [0.466, 0.663] & 0.958 [0.938, 0.975] & 0.552 [0.471, 0.637] & 0.547 [0.494, 0.598] & 0.926 [0.913, 0.939] \\
+Macro & 3504 & 0.432 [0.409, 0.456] & 0.886 [0.875, 0.898] & 0.400 [0.380, 0.421] & 0.354 [0.333, 0.375] & 0.725 [0.698, 0.750] \\
+\bottomrule
+\end{tabular}
+\par\smallskip\footnotesize n = 3504 images from 3504 patients; seeds 42 43 44 45 46. Accuracy 0.488 [0.439, 0.539]; QWK 0.794 [0.779, 0.813]; referable DR (grade $\geq$ 2) sensitivity 0.989 [0.978, 0.998], specificity 0.823 [0.805, 0.841]. Seed-aggregated: mean over each configuration's seeds; 95\% CI from a two-level bootstrap (patients within grade strata x seeds, B = 20000). Single-seed (seed 42) estimates with Wilson CIs: metrics\_long.csv.
+\end{table}
