@@ -14,6 +14,7 @@
 # --- Experiment results (local; only final tables are versioned) ---
 /results/*
 !/results/tables/
+!/results/tables_5seeds/
 !/results/README.md
 !/results/disc_validation/
 !/results/provenance/
@@ -28,6 +29,7 @@
 /results/localization_idrid/*
 !/results/localization_idrid/PROTOCOL.md
 !/results/localization_idrid/tables/
+!/results/localization_idrid/tables_5seeds/
 !/results/localization_idrid/per_image/
 !/results/localization_ddr/
 /results/localization_ddr/*

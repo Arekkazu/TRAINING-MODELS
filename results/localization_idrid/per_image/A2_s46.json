@@ -1,0 +1,13 @@
+{
+  "image_size": [
+    708,
+    1024
+  ],
+  "masks_id": "01ef3fc8c007",
+  "n_images": 81,
+  "tol_px": 15,
+  "checkpoint_size": 46631154,
+  "checkpoint_mtime": 1798606026,
+  "git_commit": "4ab6642afd2270dc4cb377e5e90a1dda08bde6d6",
+  "exp_dir": "/home/usco/RETINOPATIA/TRAINING-MODELS-g2a/results/A2_s46"
+}

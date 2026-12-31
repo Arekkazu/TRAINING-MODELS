@@ -1,0 +1,13 @@
+{
+  "image_size": [
+    708,
+    1024
+  ],
+  "masks_id": "8dfb687c8336",
+  "n_images": 749,
+  "tol_px": 15,
+  "checkpoint_size": 46631154,
+  "checkpoint_mtime": 1795621740,
+  "git_commit": "4ab6642afd2270dc4cb377e5e90a1dda08bde6d6",
+  "exp_dir": "/home/usco/RETINOPATIA/TRAINING-MODELS-revision/results/A1_s44"
+}
